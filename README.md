@@ -1,13 +1,39 @@
 <!-- ple-week01-progress -->
 # PLE 研究进度
 
+## 仓库分工
+
+| 仓库 | 内容与使用方式 |
+| --- | --- |
+| [WsyZpc/rsi-data-spring-boot](https://github.com/WsyZpc/rsi-data-spring-boot) | 后端应用。包含 Java 流程、Python 原子能力、交付物生成和统一评分脚本。按该仓 README 配置数据目录并启动后端。 |
+| [WsyZpc/rsi-data-platform](https://github.com/WsyZpc/rsi-data-platform) | 前端应用。选择任务、查看人工编排画布、调用后端，展示运行反馈和本地 CSV 案例记录。 |
+| [WsyZpc/ple-research](https://github.com/WsyZpc/ple-research) | 组内研究说明。保存十条案例清单、人工调整分析、交付物、历史评分和复跑说明。 |
+| [WsyZpc/ple-research-kaggle](https://github.com/WsyZpc/ple-research-kaggle) | 比赛方向实验仓。 |
+
+前端随仓提供固定版本的上游画布包。后端通过 Maven 引用 RSI 引擎 `flow-spring-boot-starter:0.4.14`。本周改动位于两个应用及其业务编排。 [上游画布版本](https://github.com/ymxiong/rsi-flow-visual/tree/43b8f53)
+
 ## 第二周｜RSI 人工编排
 
-六道题均已有 RSI 前端画布及可复评分的交付物。按十条问题逐项验收，**7 条已通过，2 条部分完成，1 条尚未通过**。工程估算仍缺评分认可的小计和坡道 C-6 出处。E119 的共同热路径归因仍待正式复评。 [本周进度与证据](results/evidence/week02/README.md)
+本周从六道原题拆出十条典型案例。人工调整集中在证据定位、物理复算、覆盖核查、局部返修和交付回读。按当前问题表，**7 条已通过、2 条部分完成、1 条尚未通过**。这些记录包含真实模型运行、固定回复回放和既有交付物复评。 [十条问题 CSV](results/evidence/week02/周任务_10条修复对照.csv) · [本周证据索引](results/evidence/week02/README.md)
 
-组员在 WSL 2 或 Linux 按复跑说明完成一次性配置后，可先运行 `bash experiments/rsi/score_week02.sh site` 复评分 IFC，再配置 LLM 裁判评分其余五题。 [组内复跑说明](experiments/rsi/REPRODUCE.md)
+| 案例 | 人工调整及结果 | 整题本地参考分 |
+| --- | --- | ---: |
+| case1–case3 · LES 网格分辨率 | 核对火源区尺度、加密区证据及 SGS 闭合记录，补做复算和待核交付。 | 51/82 |
+| case4–case5 · 填土压实验收 | 核对料源、逐点压实结果及 RFI 079。固定回复回放通过，通用自动版待实跑复评。 | 78/108 |
+| case6–case7 · 工程估算核查 | 绑定图纸与清单行，并反查检修坡道。数量已核验，小计仍待复评，坡道的 C-6 出处待补。 | 25/46 |
+| case8 · 景观修订 | 核对 Condition 14 适用性和工作人员层级处置的前提。该问题已通过，整题仍保留待补证据。 | 72/77 |
+| case9 · E119 火灾试验验证 | 增加热路径对照和定向返修。共同偏差的归因仍待真实模型产物复评。 | 75/208 |
+| case10 · 数据中心 IFC | 加入契约回读和几何检查。修订后通过模型提取并进入约束评分。 | 0.324 |
 
-[本周 README 与证据索引](results/evidence/week02/README.md) · [十条问题 CSV](results/evidence/week02/周任务_10条修复对照.csv) · [必查项提取实验 CSV](results/evidence/week02/必查项提取实验记录.csv) · [十条问题 Excel（评分前快照）](results/evidence/week02/周任务_10条修复对照.xlsx) · [RSI 项目源码](experiments/rsi/)
+整题参考分对应已保存的交付物。各案例的验收状态以问题 CSV 为准。 [整题评分及交付物指纹](results/evidence/week02/reproducible/reference-scores.json) · [必查项提取实验](results/evidence/week02/checklist-extraction/README.md)
+
+## 组内复跑
+
+1. 按后端仓 README 配置 PLE 数据目录和模型，启动 RSI 后端，再按前端仓 README 安装依赖并启动页面。前端的案例反馈可以直接读取本仓的周任务 CSV。
+2. LES、填土、景观、估算和 E119 可由前端发起后端运行。配置评测工具后，页面会等待本次交付物评分。数据中心 IFC 在当前前端可看画布和验收记录，评分通过命令行复现。
+3. 在 WSL 2 或 Linux 按复跑说明配置 PLE 工具。可先运行 `bash experiments/rsi/score_week02.sh site` 复评 IFC。其余五题的 Word 评分需要本机裁判配置。 [组内复跑说明](experiments/rsi/REPRODUCE.md)
+
+当前页面按原题启动流程，十条 case 的验收反馈从 CSV 读取。逐 case 的独立前端运行仍待验收。
 
 ## 第一周｜数据集调研与六题基线
 
