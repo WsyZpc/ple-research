@@ -12,6 +12,10 @@ PREFIX = "@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_"
 FLOWS = {
     "checks": "REQUIREMENT_EXTRACTION",
     "physics": "PHYSICAL_RECALCULATION",
+    "table": "TABLE_RECONCILIATION",
+    "estimate-after-scan": "PLE_CONTINUE_ESTIMATE_REVIEW",
+    "estimate-map": "PLE_CONTINUE_ESTIMATE_REVIEW",
+    "estimate-inventory": "PLE_CONTINUE_ESTIMATE_REVIEW",
     "word": "PLE_LES_DELIVERY",
     "solver": "ENGINEERING_SOLVER",
     "entity": "ENTITY_PROVENANCE_AUDIT",
@@ -20,6 +24,7 @@ FLOWS = {
     "retention": "REVISION_RETENTION",
     "lookup": "TARGETED_EVIDENCE_LOOKUP",
     "schema": "ROUNDTRIP_SCHEMA_GUARD",
+    "artifact": "PLE_ARTIFACT_REVIEW",
 }
 
 
@@ -44,6 +49,30 @@ def main():
     board = load(args.snapshot)
     if not isinstance(board, dict) or not board.get("task_dir") or "instruction" not in board:
         parser.error("Expected a full review board with task_dir and instruction.")
+    if "estimate-map" in args.nodes:
+        from_mapping = args.snapshot.match("*-estimate_mapping-*.input.json")
+        from_pending_export = (args.snapshot.match("*-estimate_export-*.input.json")
+                               and board.get("route_status") in ("EVIDENCE_HOLD", "MAX_RETRY_REACHED")
+                               and bool(board.get("reconciliation_result", {}).get("rows")))
+        if (args.nodes != ["estimate-map"]
+                or Path(board["task_dir"].replace("\\", "/")).parts[0] != "engineers-estimate-check"
+                or not (from_mapping or from_pending_export)
+                or not board.get("reconciliation_input", {}).get("observations")):
+            parser.error("Use estimate-map alone with an estimate_mapping input or a pending estimate_export input.")
+        board["estimate_resume_node"] = "MAP"
+    if "estimate-inventory" in args.nodes:
+        if (args.nodes != ["estimate-inventory"]
+                or Path(board["task_dir"].replace("\\", "/")).parts[0] != "engineers-estimate-check"
+                or not args.snapshot.match("*-estimate_inventory-*.input.json")
+                or not board.get("estimate_sheets") or not board.get("reconciliation_input")):
+            parser.error("Use estimate-inventory alone with an estimate_inventory input snapshot.")
+        board["estimate_resume_node"] = "INVENTORY"
+    if "estimate-after-scan" in args.nodes and (
+        args.nodes != ["estimate-after-scan"] or board["task_dir"].replace("\\", "/").split("/")[0] != "engineers-estimate-check"
+        or not board.get("file_index") or board.get("route_status") or board.get("reconciliation_input")
+        or board.get("trace_metrics", {}).get("requirement_extraction")
+    ):
+        parser.error("Use estimate-after-scan alone with the estimate workspace_recon output snapshot.")
     if "resume" in args.nodes:
         if args.nodes != ["resume"] or board.get("route_status") != "TRANSPORT_PAUSED":
             parser.error("Use resume alone with the final.json of a TRANSPORT_PAUSED run.")
@@ -54,8 +83,15 @@ def main():
         entries = {"entity_provenance_audit": "AUDIT_1", "coverage_attribution_audit": "AUDIT_2",
                    "requirement_extraction": "CHECKS",
                    "engineering_solver": board.get("solver_entry", "SOLVE")}
-        board["review_entry"] = entries[paused["failed_node"]]
-        flows = ["PLE_CONTINUE_ENTITY_REVIEW"]
+        if board["task_dir"].replace("\\", "/").split("/")[0] == "engineers-estimate-check":
+            entries = {"requirement_extraction": "CHECKLIST", "estimate_inventory": "INVENTORY",
+                       "estimate_mapping": "MAP"}
+            entry_key, flows = "estimate_resume_node", ["PLE_CONTINUE_ESTIMATE_REVIEW"]
+        else:
+            entry_key, flows = "review_entry", ["PLE_CONTINUE_ENTITY_REVIEW"]
+        if paused.get("failed_node") not in entries:
+            parser.error("No recovery route registered for the failed node.")
+        board[entry_key] = entries[paused["failed_node"]]
     else:
         if board.get("route_status") == "TRANSPORT_PAUSED":
             parser.error("Use resume or explicitly select an earlier input checkpoint.")
@@ -68,6 +104,8 @@ def main():
     board["replay_source"] = str(args.snapshot.resolve())
     if parent:
         board["parent_trace_id"] = parent
+    if args.nodes in (["estimate-map"], ["estimate-inventory"]):
+        print(f"Starting {board['estimate_resume_node']} replay {trace_id}", flush=True)
     for flow in flows:
         try:
             board = call(args.uri, flow, board)
@@ -84,6 +122,12 @@ def main():
     temp.write_text(json.dumps(board, ensure_ascii=False), encoding="utf-8")
     temp.replace(target)
     print("Saved", target)
+    if args.nodes in (["estimate-map"], ["estimate-inventory"]):
+        metrics = board.get("trace_metrics", {})
+        if args.nodes == ["estimate-inventory"]:
+            print("inventory_objects:", metrics.get("estimate_inventory", {}).get("observed_count"))
+        print("MAP calls:", metrics.get("estimate_mapping", {}).get("calls"))
+        print("verified_rows:", metrics.get("table_reconciliation", {}).get("verified_rows"))
     for key in ("route_status", "retry_count", "schema_ok", "failed_node", "artifact_path"):
         if board.get(key) is not None:
             print(f"{key}: {board[key]}")

@@ -33,14 +33,24 @@ public class FlowCodePleRouting {
         if (checklist) {
             board.put("checklist_review", true);
             board.put("review_entry", "CHECKS");
-        } else if (extended && (taskDir.equals("les-mesh-resolution")
-                || taskDir.equals("les-mesh-resolution/environment/files"))) {
+        }
+        boolean physicalReview = extended && (Boolean.TRUE.equals(spec.get("physical_review"))
+                || spec.containsKey("physical_checks") || "les-mesh-resolution".equals(task));
+        if (physicalReview) {
             board.put("entity_review_extensions", true);
             if (spec.containsKey("retention_required_text")) {
                 board.put("retention_required_text", spec.get("retention_required_text"));
             }
         }
         FlowEngine.instance().register("blackboard", board.toJSONString());
+        if (extended) {
+            String directory = taskDir.replace('\\', '/');
+            boolean sourceReview = (directory.equals("les-mesh-resolution")
+                    || directory.equals("les-mesh-resolution/environment/files"))
+                    && !spec.containsKey("checklist_mode") && !spec.containsKey("physical_checks")
+                    && !spec.containsKey("retention_required_text") && !spec.containsKey("physical_review");
+            FlowEngine.instance().register("review_mode", sourceReview ? "les_sources" : "generic");
+        }
     }
 
     @Flow("FLOW_CODE_PLE_PREPARE_REPAIR")

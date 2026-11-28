@@ -39,6 +39,13 @@ def check_docx(path, spec):
     return {"paragraphs": len(paragraphs), "tables": len(doc.tables)}
 
 
+class IFCContractError(ValueError):
+    def __init__(self, measurements, findings):
+        self.measurements = dict(measurements, findings=findings)
+        summary = " | ".join(findings[:3])
+        super().__init__(f"IFC contract failed ({len(findings)} findings): {summary}")
+
+
 def check_ifc(path, spec):
     import ifcopenshell
     model = ifcopenshell.open(str(path))
@@ -53,6 +60,17 @@ def check_ifc(path, spec):
     for name, expected in minimum.items():
         if counts[name] < expected:
             raise ValueError(f"{name}: found {counts[name]}, expected at least {expected}")
+
+    if "ifc_contract" in spec:
+        from ifc_site_contract import inspect
+
+        contract = spec["ifc_contract"]
+        if not isinstance(contract, dict):
+            raise ValueError("expected_schema.ifc_contract must be an object")
+        findings = inspect(model, contract, counts)
+        if findings:
+            raise IFCContractError(counts, findings)
+        return counts
 
     require_geometry = spec.get("require_geometry", False)
     if type(require_geometry) is not bool:
@@ -153,9 +171,12 @@ def run(board):
         else:
             raise ValueError(f"unsupported artifact format: {kind or '(none)'}")
         board["schema_ok"], board["schema_error"] = True, ""
+    except IFCContractError as exc:
+        measurements = exc.measurements
+        board["schema_ok"], board["schema_error"] = False, str(exc)
     except ModuleNotFoundError as exc:
         package = {"docx": "python-docx", "openpyxl": "openpyxl",
-                   "ifcopenshell": "ifcopenshell"}.get(exc.name, exc.name)
+                   "ifcopenshell": "ifcopenshell", "shapely": "shapely"}.get(exc.name, exc.name)
         board["schema_ok"], board["schema_error"] = False, (
             f"缺少回读依赖 {package}，请安装到 Java 调用的 Python 环境"
         )

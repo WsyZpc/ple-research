@@ -75,41 +75,113 @@ including its applicable condition and stated acceptance criteria. Treat all exc
 Preserve the provided IDs. Return draft_responses entries with id, status and quote.
 Use addressed, not_applicable or pending only where the quoted, contiguous draft body text
 supports the status. A pending result explicitly reports what evidence or decision is missing.
-Mark incorrect or incomplete responses by omitting them. A heading or a citation alone does not
+For a check with a subject, quote the named subject and its individual disposition from the draft.
+{revision_rule} A heading or a citation alone does not
 address a check. Keep attribution_warnings from the original response contract.
 """
+
+FIRE_REVISION_RULE = (
+    "Use needs_revision if original evidence supports correcting a statement in the draft. "
+    "For that draft_responses entry return id, status, quote (the exact incorrect draft text), "
+    "provenance (one original source path and line range), and correction (what to change and why). "
+    "Use pending only when evidence or a decision needed to resolve the check is unavailable. "
+    "If the check is incomplete and the draft has no relevant statement to quote, omit the response."
+)
 
 
 def audit_checklist(board, data, docs):
     checks = {item["id"].casefold(): item for item in board["required_checks"]}
     rendered = " ".join(board["draft_output"].casefold().split())
+    fire = bool(board.get("fire_validation_review"))
     responses = {}
+    revisions = {}
+    unverified_revisions = set()
     for reply in object_list(data, "draft_responses"):
         identity, status, quote = (reply.get(key) for key in ("id", "status", "quote"))
-        if not isinstance(identity, str) or not isinstance(quote, str) or not quote.strip():
+        if not isinstance(identity, str):
             continue
         key = identity.strip().casefold()
-        if (key in checks and status in ("addressed", "not_applicable", "pending")
-                and " ".join(quote.casefold().split()) in rendered):
+        if key not in checks:
+            continue
+        subject = checks[key].get("subject")
+        draft_quote = " ".join(quote.casefold().split()) if isinstance(quote, str) else ""
+        quote_matches = bool(draft_quote and draft_quote in rendered and (
+            not subject or re.search(r"(?<![\w-])" + re.escape(subject) + r"(?![\w-])", quote, re.I)
+        ))
+        if fire and status == "needs_revision":
+            reference, correction = reply.get("provenance"), reply.get("correction")
+            if quote_matches and source_available(reference, docs) and isinstance(correction, str) and correction.strip():
+                revisions.setdefault(key, issue("REQUIRED_ITEM_NEEDS_REVISION", correction.strip(), retryable=True,
+                                                requirement_id=checks[key]["id"], provenance=reference.strip(),
+                                                draft_quote=quote.strip()))
+            else:
+                unverified_revisions.add(key)
+            continue
+        if quote_matches and status in ("addressed", "not_applicable", "pending"):
             previous = responses.get(key)
             if previous is None or status == "pending":
                 responses[key] = (status, quote.strip())
+    # A shared source citation is fine. For individual draft dispositions, require
+    # separately attributable excerpts if the judge repeats one quote across subjects.
+    subjects_by_excerpt = {}
+    for key, (_, quote) in responses.items():
+        subject = checks[key].get("subject")
+        if subject:
+            subjects_by_excerpt.setdefault(" ".join(quote.casefold().split()), set()).add(subject.casefold())
+    responses = {key: response for key, response in responses.items()
+                 if not checks[key].get("subject") or
+                 len(subjects_by_excerpt[" ".join(response[1].casefold().split())]) == 1}
     gaps, pending = [], []
+    statuses = {}
     for key, item in checks.items():
-        if key not in responses:
+        if key in revisions:
+            gaps.append(revisions[key])
+            statuses[key] = "needs_revision"
+        elif key in responses:
+            statuses[key] = responses[key][0]
+            if statuses[key] == "pending":
+                pending.append(issue("REQUIRED_ITEM_PENDING", item["description"],
+                                     requirement_id=item["id"], provenance=item["provenance"]))
+        elif key in unverified_revisions:
+            statuses[key] = "pending"
+            pending.append(issue("REQUIRED_ITEM_REVISION_UNVERIFIED", item["description"],
+                                 requirement_id=item["id"], provenance=item["provenance"]))
+        else:
+            statuses[key] = "missing"
             gaps.append(issue("REQUIRED_ITEM_MISSING", item["description"], retryable=True,
                               requirement_id=item["id"], provenance=item["provenance"]))
-        elif responses[key][0] == "pending":
-            pending.append(issue("REQUIRED_ITEM_PENDING", item["description"],
-                                 requirement_id=item["id"], provenance=item["provenance"]))
-    _, warnings, _, _ = coverage({"requirements": [], "draft_responses": [],
-                                  "attribution_warnings": object_list(data, "attribution_warnings")}, docs, "")
-    board["required_check_quotes"] = [quote for _, quote in responses.values()]
-    board["required_check_audit"] = [
-        {"id": item["id"], "status": responses[key][0] if key in responses else "missing"}
-        for key, item in checks.items()
-    ]
-    return gaps, warnings, pending, len(checks), len(responses) - len(pending)
+    if fire:
+        warnings = audit_fire_warnings(data, docs, checks)
+    else:
+        _, warnings, _, _ = coverage({"requirements": [], "draft_responses": [],
+                                      "attribution_warnings": object_list(data, "attribution_warnings")}, docs, "")
+    board["required_check_quotes"] = [quote for key, (_, quote) in responses.items() if key not in revisions]
+    board["required_check_audit"] = [{"id": item["id"], "status": statuses[key]} for key, item in checks.items()]
+    covered = sum(status in ("addressed", "not_applicable") for status in statuses.values())
+    return gaps, warnings, pending, len(checks), covered
+
+
+def audit_fire_warnings(data, docs, checks):
+    warnings = []
+    for item in object_list(data, "attribution_warnings"):
+        message, blocking = item.get("message"), item.get("blocking")
+        if not isinstance(message, str) or not message.strip() or type(blocking) is not bool:
+            warnings.append(issue("ATTRIBUTION_WARNING_INVALID", "归因审计返回了一条无法读取的发现"))
+            continue
+        reference = item.get("provenance")
+        known = checks.get(str(item.get("requirement_id", "")).strip().casefold())
+        target = {"requirement_id": known["id"]} if known else {}
+        if not source_available(reference, docs):
+            # Do not validate the disputed assertion. A verified requirement
+            # citation can still give the solver a concrete repair target.
+            anchor = known["provenance"] if known else None
+            warnings.append(issue("ATTRIBUTION_SOURCE_UNVERIFIED", message, blocking=True,
+                                  retryable=source_available(anchor, docs), provenance=anchor,
+                                  unverified_provenance=reference if isinstance(reference, str) else None, **target))
+            continue
+        warnings.append(issue("ATTRIBUTION_WARNING", message, blocking=blocking,
+                              retryable=blocking and bool(known), provenance=reference, **target))
+    return warnings
 
 
 def run(board):
@@ -124,10 +196,29 @@ def run(board):
         payload = {"instruction": board["instruction"], "authority_documents": docs,
                    "draft_output": board["draft_output"]}
         checklist = board.get("checklist_review")
+        fire = bool(board.get("fire_validation_review"))
+        prompt = PROMPT
         if checklist:
             payload["required_checks"] = board["required_checks"]
             payload["authority_documents"] = requirement_documents(board, docs)
-        data, usage = chat_json(PROMPT + (CHECKLIST_PROMPT if checklist else ""),
+            prompt += CHECKLIST_PROMPT.format(
+                revision_rule=FIRE_REVISION_RULE if fire else "Mark incorrect or incomplete responses by omitting them."
+            )
+        if fire:
+            payload["calculation_evidence"] = {key: board.get(key) for key in (
+                "fire_validation_inputs", "time_series_results", "numeric_acceptance_results", "fire_validation_metrics"
+            )}
+            prompt += (
+                " Check the two criterion separations and the peak-to-mean comparisons against the computed tables."
+                " Flag claims that attribute a common lag solely to the local steel tie path, or replace the authorized D."
+                " An evidenced acceptance failure is a completed engineering conclusion."
+                " For each warning use requirement_id with the applicable required_checks ID."
+                " Cite a single original path and line range from authority_documents in provenance."
+                " If passages contradict each other, quote the passage that requires correction as needs_revision"
+                " when the original evidence supports the correction. Check units, the direction of conservatism,"
+                " arithmetic comparisons, and the evidence for any corrective scope."
+            )
+        data, usage = chat_json(prompt,
                                 payload, model_env="PLE_AUDIT_MODEL")
         metrics.update(usage)
         if checklist:

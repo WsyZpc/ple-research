@@ -1,9 +1,9 @@
 param(
-    [string]$TaskRoot = '\\wsl.localhost\Ubuntu\home\wsyzpc1\ple_harness\data\tasks',
+    [string]$TaskRoot = $env:PLE_TASK_ROOT,
     [string]$Uri = 'http://127.0.0.1:18080/api/engine/flow',
     [string]$ExpectedSchema = 'docx',
     [string]$ChecklistPath,
-    [ValidateSet('les-mesh-resolution', 'fill-compaction-acceptance', 'landscape-sheet-revision')]
+    [ValidateSet('les-mesh-resolution', 'fill-compaction-acceptance', 'landscape-sheet-revision', 'engineers-estimate-check', 'fire-test-validation-memo')]
     [string]$TaskId = 'les-mesh-resolution'
 )
 
@@ -21,10 +21,15 @@ function ConvertFrom-ReviewJson([string]$Json) {
         throw "Could not decode RSI JSON ($($Json.Length) characters; $($_.Exception.GetType().Name))."
     }
 }
+if ([string]::IsNullOrWhiteSpace($TaskRoot)) {
+    throw 'Set PLE_TASK_ROOT or pass -TaskRoot with the directory containing the PLE tasks.'
+}
 $task = Join-Path $TaskRoot $TaskId
 $isFill = $TaskId -eq 'fill-compaction-acceptance'
 $isLandscape = $TaskId -eq 'landscape-sheet-revision'
-$materials = if ($isLandscape) { 'environment/filesystem' } else { 'environment/files' }
+$isEstimate = $TaskId -eq 'engineers-estimate-check'
+$isFire = $TaskId -eq 'fire-test-validation-memo'
+$materials = if ($isLandscape -or $isFire) { 'environment/filesystem' } else { 'environment/files' }
 $usesChecklist = $isFill -or $isLandscape
 $taskDir = if ($usesChecklist) { $TaskId } else { "$TaskId/$materials" }
 # Windows PowerShell 5.1 attaches provider metadata to strings returned by Get-Content.
@@ -33,7 +38,7 @@ if ([string]::IsNullOrWhiteSpace($instruction)) { throw "The instruction for $Ta
 if (-not (Test-Path -LiteralPath (Join-Path $task $materials) -PathType Container)) {
     throw "The task materials directory is missing for $TaskId."
 }
-if ($usesChecklist) {
+if ($usesChecklist -or $isEstimate -or $isFire) {
     $schema = if ($ExpectedSchema.TrimStart().StartsWith('{')) {
         ConvertFrom-ReviewJson $ExpectedSchema
     } else {
@@ -51,11 +56,15 @@ if ($usesChecklist) {
     }
     $ExpectedSchema = $schema | ConvertTo-Json -Depth 10 -Compress
 } elseif ($ChecklistPath) {
-    throw '-ChecklistPath is available for fill compaction and landscape review.'
+    throw '-ChecklistPath is available for fill compaction, landscape, estimate and E119 validation reviews.'
 }
 $request = @{
-    flowId = if ($isLandscape) {
+    flowId = if ($isEstimate) {
+        '@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_PLE_ESTIMATE_REVIEW'
+    } elseif ($isLandscape) {
         '@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_PLE_LANDSCAPE_REVIEW'
+    } elseif ($isFire) {
+        '@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_PLE_FIRE_VALIDATION_REVIEW'
     } else {
         '@com.horsecoder.common.whuTalent.flowTesting.core/FLOW_PLE_ENTITY_REVIEW'
     }
@@ -76,7 +85,15 @@ try {
 if ($response -is [string]) { $response = ConvertFrom-ReviewJson $response }
 if (-not $response.data.value.result) { throw 'RSI did not return a flow blackboard.' }
 $board = ConvertFrom-ReviewJson $response.data.value.result
-if (($usesChecklist -and -not $board.checklist_review) -or
+if ($isEstimate) {
+    if (-not $board.trace_id -or (-not $board.reconciliation_result -and $board.route_status -ne 'TRANSPORT_PAUSED')) {
+        throw 'The backend did not return the estimate review. Rebuild and restart AppTestStarter Windows.'
+    }
+} elseif ($isFire) {
+    if (-not $board.trace_id -or -not $board.checklist_review) {
+        throw 'The backend did not return the E119 validation review. Rebuild and restart AppTestStarter Windows.'
+    }
+} elseif (($usesChecklist -and -not $board.checklist_review) -or
     (-not $usesChecklist -and -not $board.entity_review_extensions)) {
     throw 'The backend responded with the previous flow. Rebuild and restart AppTestStarter Windows.'
 }

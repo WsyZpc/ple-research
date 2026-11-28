@@ -1,6 +1,7 @@
 """Wire format, evidence loading and model transport shared by the skills."""
 
 import ast
+import hashlib
 import json
 import math
 import os
@@ -33,6 +34,23 @@ MAX_FILE_BYTES = 32 * 1024 * 1024
 MAX_FILE_CHARS = 18000
 MAX_EVIDENCE_CHARS = 120000
 ANCHOR = re.compile(r"L(\d+)(?:-L?(\d+))?", re.IGNORECASE)
+PHYSICAL_OPERATIONS = {
+    "length_ratio": {"numerator": "length", "denominator": "length"},
+    "binary_refinement": {"base": "length", "level": "dimensionless"},
+}
+
+
+def physical_bindings(check):
+    operation = check.get("operation")
+    roles = PHYSICAL_OPERATIONS.get(operation, {}) if isinstance(operation, str) else {}
+    specified = check.get("operands", check.get("operand_claim_ids", check))
+    if not isinstance(specified, dict):
+        specified = {}
+    result = {}
+    for role in roles:
+        value = specified.get(role)
+        result[role] = value if isinstance(value, dict) else {"claim_id": value}
+    return result
 
 
 class ModelError(RuntimeError):
@@ -79,6 +97,13 @@ def cli(run):
 
 def issue(code, message, *, blocking=True, retryable=False, **details):
     return dict(code=code, message=message, blocking=blocking, retryable=retryable, **details)
+
+
+def decision_record(document, scope, subject, quote, reference):
+    """Identify the decision object, independently of quotes it may share with others."""
+    identity = json.dumps([document, scope, subject.casefold()], ensure_ascii=False)
+    key = "obj_" + hashlib.sha256(identity.encode("utf-8")).hexdigest()[:20]
+    return {"id": key, "description": subject, "quote": quote, "source": reference}
 
 
 def put_issues(board, field, skill, items):
@@ -397,10 +422,16 @@ def collect_evidence(board, *, authority_only, required_checks=None):
     if board.get("entity_review_extensions") and board.get("targeted_evidence"):
         excluded = {e.get("path") for e in board["file_index"] if isinstance(e, dict)
                     and e.get("status") in {"archived", "superseded"}}
-        added, lookup_errors = add_retrieved_lines(documents, workspace, board["targeted_evidence"],
+        role_hits = {(cid, role): excerpts
+                     for cid, roles in board.get("physical_operand_hits", {}).items()
+                     for role, excerpts in roles.items()}
+        hits = {**role_hits, **board["targeted_evidence"]}
+        added, lookup_errors = add_retrieved_lines(documents, workspace, hits,
                                                  (set(active) | authority) - excluded)
         errors.extend(lookup_errors)
     checks = board.get("required_checks", []) if required_checks is None else required_checks
+    if board.get("fire_validation_review"):
+        checks = [*checks, *board.get("fire_source_anchors", []), *board.get("fire_repair_anchors", [])]
     if checks:
         required_lines, lookup_errors = add_required_lines(documents, workspace, checks, set(active))
         added.update(required_lines)
@@ -431,7 +462,7 @@ def source_available(reference, documents):
     return anchor.casefold() in documents[path].casefold()
 
 
-def chat_json(system, data, *, model_env="PLE_LLM_MODEL", timeout_seconds=None):
+def chat_json(system, data, *, model_env="PLE_LLM_MODEL", timeout_seconds=None, list_field=None):
     started = time.monotonic()
     base = os.environ.get("PLE_LLM_BASE_URL") or os.environ.get("OPENAI_BASE_URL")
     key = (os.environ.get("PLE_LLM_API_KEY") or os.environ.get("DASHSCOPE_API_KEY")
@@ -484,8 +515,10 @@ def chat_json(system, data, *, model_env="PLE_LLM_MODEL", timeout_seconds=None):
             result = json.loads(content)
         except json.JSONDecodeError as exc:
             raise ModelError(f"MODEL_INVALID_JSON: {exc.msg} at {exc.lineno}:{exc.colno}; {diagnostic}") from None
+        if list_field and isinstance(result, list):
+            result = {list_field: result}
         if not isinstance(result, dict):
-            raise ModelError(f"MODEL_JSON_NOT_OBJECT: {diagnostic}")
+            raise ModelError(f"MODEL_JSON_NOT_OBJECT: {diagnostic}, json_type={type(result).__name__}")
         usage = raw.get("usage") or {}
         if not isinstance(usage, dict):
             usage = {}

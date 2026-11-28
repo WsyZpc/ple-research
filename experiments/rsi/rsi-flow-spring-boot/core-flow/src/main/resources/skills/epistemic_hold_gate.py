@@ -27,7 +27,12 @@ def run(board):
     if count < 0 or maximum < 0:
         raise ValueError("retry_count and max_retry must be nonnegative")
 
-    findings = blocking_findings(board)
+    attempted = set(board.get("physical_retry_signatures", []))
+    findings = []
+    for item in blocking_findings(board):
+        if item.get("retry_signature") in attempted and item.get("source_skill") == "physical_recalculation":
+            item = dict(item, retryable=False, retry_outcome="no_progress")
+        findings.append(item)
     holds = [item for item in findings if item.get("retryable") is not True]
     claim_ids = {c["claim_id"] for c in board["claims"]
                  if isinstance(c, dict) and isinstance(c.get("claim_id"), str)}
@@ -37,13 +42,27 @@ def run(board):
     check_targets = sorted({item["requirement_id"] for item in findings
                             if item.get("retryable") is True and item.get("requirement_id") in checklist_ids})
     feedback = {"findings": findings}
+    physical = [item for item in findings if item.get("source_skill") == "physical_recalculation"
+                and item.get("retryable") is True and item.get("claim_id") in claim_ids
+                and item.get("retry_signature")]
+    stale_physical = any(item.get("source_skill") == "physical_recalculation"
+                         and item.get("retry_outcome") == "no_progress" for item in findings)
+    delivery_started = "roundtrip_schema_guard" in board["trace_metrics"]
     if (board.get("word_retention_requested") and "roundtrip_schema_guard" in board["trace_metrics"]
             and any(f.get("retention_mode") == "artifact" for f in findings)):
         route, reason = "EVIDENCE_HOLD", "DELIVERED_WORD_RETENTION_FAILED"
     elif not findings:
         route, reason = "PASS", "NO_BLOCKERS"
-    elif board.get("checklist_review") and "roundtrip_schema_guard" in board["trace_metrics"]:
+    elif board.get("checklist_review") and delivery_started:
         route, reason = "EVIDENCE_HOLD", "REVIEW_DELIVERY_HAS_BLOCKERS"
+    elif board.get("entity_review_extensions") and physical and count < maximum and not delivery_started:
+        route, reason = "RETRY_CONFLICT", "REPAIR_PHYSICAL_INPUTS"
+        feedback["repair_claim_ids"] = sorted({item["claim_id"] for item in physical})
+        feedback["physical_residuals"] = physical
+        board["physical_retry_signatures"] = sorted(attempted | {item["retry_signature"] for item in physical})
+        board["retry_count"] = count + 1
+    elif stale_physical and count < maximum:
+        route, reason = "EVIDENCE_HOLD", "PHYSICAL_REPAIR_NO_PROGRESS"
     elif board.get("checklist_review") and check_targets and count < maximum:
         route, reason = "RETRY_CONFLICT", "REPAIR_REQUIRED_CHECKS"
         feedback["repair_requirement_ids"] = check_targets
@@ -53,6 +72,8 @@ def run(board):
         route, reason = "RETRY_CONFLICT", "LOCAL_REPAIR_WITH_HOLD"
         feedback["repair_claim_ids"] = local_targets
         board["retry_count"] = count + 1
+    elif count >= maximum and any(item.get("source_skill") == "physical_recalculation" for item in findings):
+        route, reason = "EVIDENCE_HOLD", "PHYSICAL_RETRY_EXHAUSTED"
     elif holds:
         route = "EVIDENCE_HOLD"
         reason = ("REQUIRED_EVIDENCE_ABSENT" if any(

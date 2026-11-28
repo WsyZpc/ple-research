@@ -19,6 +19,11 @@ public class FlowCodeRoundTripSchemaGuardSkill {
         runScript("roundtrip_schema_guard.py", blackboard, "result");
     }
 
+    @Flow("FLOW_CODE_PLE_LES_SOURCE_REVIEW")
+    public void reviewLesSources(String blackboard) throws IOException, InterruptedException {
+        runScript("les_resolution_evidence.py", blackboard, "blackboard");
+    }
+
     @Flow("FLOW_CODE_PLE_EXPORT_LES_DOCX")
     public void exportLesDocx(String blackboard) throws IOException, InterruptedException {
         runScript("export_les_docx.py", blackboard, "blackboard");
@@ -39,12 +44,16 @@ public class FlowCodeRoundTripSchemaGuardSkill {
         Path work = Files.createTempDirectory("ple-skill-");
         Path script = work.resolve(scriptName);
         Path common = work.resolve("skill_common.py");
+        Path ifcContract = work.resolve("ifc_site_contract.py");
         Path input = work.resolve("input.json");
         Path output = work.resolve("output.json");
         Process process = null;
         try {
             copyResource(scriptName, script);
             copyResource("skill_common.py", common);
+            if ("roundtrip_schema_guard.py".equals(scriptName)) {
+                copyResource("ifc_site_contract.py", ifcContract);
+            }
             Files.write(input, blackboard.getBytes(StandardCharsets.UTF_8));
             String python = System.getProperty("ple.python", "python");
             long timeout = Long.getLong("ple.skill.timeout.seconds", 180L);
@@ -71,6 +80,7 @@ public class FlowCodeRoundTripSchemaGuardSkill {
             Files.deleteIfExists(output);
             Files.deleteIfExists(script);
             Files.deleteIfExists(common);
+            Files.deleteIfExists(ifcContract);
             Files.deleteIfExists(work);
         }
     }

@@ -1,13 +1,13 @@
 # PLE 第二周｜RSI 人工编排与工程复核
 
-截至 2026-11-28，六道开发题均已接入 RSI 前端画布。按十条问题各自的验收判据，**4 条已通过，2 条部分完成，4 条尚未通过**。
+截至 2026-11-28，六道开发题均已接入 RSI 前端画布，并有可复评分的产物。按十条问题各自的验收判据，**7 条已通过，2 条部分完成，1 条尚未通过**。 [组内复跑说明](../../../experiments/rsi/REPRODUCE.md) · [六题评分摘要](reproducible/reference-scores.json)
 
 | 范围 | 当前结论 | 最新证据 |
 | --- | --- | --- |
-| LES · P01–P03 | P01、P02 尚未通过。P03 已保持审查项开放，亚网格闭合及补记位置仍待写入。最新 Word 得 7/82。 | [逐项评分](progress-2026-11-28/les-latest-grade.json) · [P01 操作数回放](progress-2026-11-28/les-p01-node-replay.json) · [画布](progress-2026-11-28/canvases/les.png) |
+| LES · P01–P03 | 整题 51/82。局部网格复算 18/18，加密区半径和高度说明 8/8，SGS 审查项及补记位置 15/15。 | [Word](reproducible/les-scored.docx) · [逐项评分](reproducible/reference-scores.json) · [画布](progress-2026-11-28/canvases/les.png) |
 | 填土 · P04–P05 | 固定回复回放分别得 31/31 与 9/9。新版拆分规则可逐点核验 FD-14 至 FD-17，通用自动清单版待端到端复测。 | [评分](fill/coverage-gate/grade.json) · [节点对照](progress-2026-11-28/estimate-fill-decision-split.json) · [画布](progress-2026-11-28/canvases/fill.png) |
-| 工程估算 · P06–P07 | 清单行匹配回放 2/46 → 3/46，P06 新增对账表得分，关键数量和小计仍待修。P07 尚未在评分稿写出坡道无对应项。新版盘点已能独立识别坡道。 | [首轮评分](progress-2026-11-28/estimate-first-grade.json) · [回放评分](progress-2026-11-28/estimate-map-replay-grade.json) · [画布](progress-2026-11-28/canvases/estimate.png) |
-| 景观 · P08 | 通用自动清单版 P08 得 20/20，整题 65/77，保留书面认定待核。 | [评分](checklist-extraction/landscape/grade.json) · [画布](progress-2026-11-28/canvases/landscape.png) |
+| 工程估算 · P06–P07 | 2/46 → 3/46 → 25/46。P06 的 2.36 数量通过，小计待补。P07 已写出坡道无匹配单价，评分仍缺 C-6 图号出处。 | [最新评分](progress-2026-11-28/estimate-inventory-replay-grade.json) · [Word](progress-2026-11-28/estimate-inventory-replay.docx) · [画布](progress-2026-11-28/canvases/estimate.png) |
+| 景观 · P08 | 通用自动清单版 65/77，最新交付物 72/77。两轮 P08 均为 20/20。 | [自动清单版评分](checklist-extraction/landscape/grade.json) · [最新 Word](reproducible/landscape-scored.docx) · [画布](progress-2026-11-28/canvases/landscape.png) |
 | E119 · P09 | 整题本地评分 52/208 → 75/208，三条归因判据仍为 0/30。新版定向返修在固定回复回放中通过，待生成并复评真实模型产物。 | [评分](progress-2026-11-28/fire-scored-grade.json) · [回放](progress-2026-11-28/fire-controlled-replay.json) · [画布](progress-2026-11-28/canvases/fire.png) |
 | 数据中心 · P10 | 同一历史 IFC 旧门禁放行，增强门禁返回返修。编码及几何修正后，原评分器成功进入工程约束评估，满足 11/17 项，得 0.324。 | [门禁对照](progress-2026-11-28/ifc-gate-comparison.json) · [评分](progress-2026-11-28/ifc-original-grader-comparison.json) · [画布](progress-2026-11-28/canvases/site.png) |
 
@@ -76,6 +76,8 @@ flowchart LR
 - [后端 rsi-flow-spring-boot](../../../experiments/rsi/rsi-flow-spring-boot/) · [流程定义](../../../experiments/rsi/rsi-flow-spring-boot/core-flow/src/main/resources/flow/Orchestration/) · [原子能力注册](../../../experiments/rsi/rsi-flow-spring-boot/core-flow/src/main/resources/flow/Skills/)
 
 ## 复跑
+
+从新克隆开始评分六题，可直接用[组内复跑入口](../../../experiments/rsi/REPRODUCE.md)。以下 PowerShell 命令供组内已配置 RSI 后端的环境使用。
 
 将三个项目保持在 `experiments/rsi` 下的同级目录。前端使用本地画布包，设置 `RSI_BACKEND_ORIGIN` 为本机后端地址。后端需要本地 RSI 依赖及任务材料，在 IDEA 中重新构建并启动本机配置，脚本默认使用 18080 端口。将 `PLE_TASK_ROOT` 指向原题目录的父目录，并按需在本机配置模型访问。后端的 `test`、`remote` 数据源从 `RSI_DB_URL`、`RSI_DB_USERNAME`、`RSI_DB_PASSWORD` 获取配置。
 

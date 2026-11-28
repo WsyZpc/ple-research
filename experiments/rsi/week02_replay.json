@@ -1,0 +1,50 @@
+[
+  {
+    "alias": "les",
+    "task": "les-mesh-resolution",
+    "target": "filesystem/CFDME-2025-041_resolution_note_revA.docx",
+    "source": "results/evidence/week02/reproducible/les-scored.docx",
+    "sha256": "035f6307e49207a33741f75d7ca29d404d75dd09fc41c74340819b3ea01ca21b",
+    "judge": true
+  },
+  {
+    "alias": "fill",
+    "task": "fill-compaction-acceptance",
+    "target": "filesystem/Thelbridge_Materials_Acceptance_Fill_Compaction_2026-0708.docx",
+    "source": "results/evidence/week02/fill/coverage-gate/Thelbridge_Materials_Acceptance_Fill_Compaction_2026-0708.docx",
+    "sha256": "2e5552be8db098523d227c4081218fd00cbd7ed53cac5660117067160713452f",
+    "judge": true
+  },
+  {
+    "alias": "landscape",
+    "task": "landscape-sheet-revision",
+    "target": "app/files/output/Memo_to_Callaway_L4_Revision.docx",
+    "source": "results/evidence/week02/reproducible/landscape-scored.docx",
+    "sha256": "961605c1acd74e7a154054cb467de935673d8c68f68ef756699980f889ae07e7",
+    "judge": true
+  },
+  {
+    "alias": "estimate",
+    "task": "engineers-estimate-check",
+    "target": "filesystem/Correspondence/Client/Memo_to_Callaway_2026-10-31.docx",
+    "source": "results/evidence/week02/progress-2026-11-28/estimate-inventory-replay.docx",
+    "sha256": "d4e9d733ded9f93d032a9aaa0d88746f9ca6ddaea9d1568f093f35879eeabce0",
+    "judge": true
+  },
+  {
+    "alias": "fire",
+    "task": "fire-test-validation-memo",
+    "target": "app/files/output/E119_validation_memo.docx",
+    "source": "results/evidence/week02/progress-2026-11-28/fire-scored.docx",
+    "sha256": "55accf27f587b0f359e495cad8fcd5ded0ea1fc0308b226ee760e3022155917d",
+    "judge": true
+  },
+  {
+    "alias": "site",
+    "task": "data-center-site-model",
+    "target": "app/files/frontier__DCBim__p6_002/submission/model.ifc",
+    "source": "results/evidence/week02/progress-2026-11-28/ifc-geometry-repair.ifc",
+    "sha256": "79d66944f8551df74e87df2d7b6eebc114e2ef91d6ef6bcadc47f48732e9e8e0",
+    "judge": false
+  }
+]

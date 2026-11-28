@@ -1,0 +1,979 @@
+{
+  "id": "les",
+  "elements": [
+    {
+      "id": "RECON",
+      "name": "扫描题面与材料",
+      "type": "model",
+      "color": "#245C69",
+      "x": 60,
+      "y": 154,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "RECON",
+            "model": {
+              "module": "sys",
+              "modelTitle": "扫描题面与材料",
+              "name": "RECON",
+              "id": "RECON",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "RECON",
+              "modelId": "RECON",
+              "isCollapse": false,
+              "x": 60,
+              "y": 154
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "建立原始记录和版本索引",
+            "references": [
+              "INIT",
+              "RECON"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "SOURCE_REVIEW",
+      "name": "复核 LES 原始证据",
+      "type": "model",
+      "color": "#245C69",
+      "x": 324,
+      "y": 154,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "SOURCE_REVIEW",
+            "model": {
+              "module": "sys",
+              "modelTitle": "复核 LES 原始证据",
+              "name": "SOURCE_REVIEW",
+              "id": "SOURCE_REVIEW",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "SOURCE_REVIEW",
+              "modelId": "SOURCE_REVIEW",
+              "isCollapse": false,
+              "x": 324,
+              "y": 154
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "网格、羽流尺度、探针及 SGS",
+            "references": [
+              "SOURCE_REVIEW"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "EXPORT",
+      "name": "生成审查 Word",
+      "type": "model",
+      "color": "#327354",
+      "x": 588,
+      "y": 154,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "EXPORT",
+            "model": {
+              "module": "sys",
+              "modelTitle": "生成审查 Word",
+              "name": "EXPORT",
+              "id": "EXPORT",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "EXPORT",
+              "modelId": "EXPORT",
+              "isCollapse": false,
+              "x": 588,
+              "y": 154
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "记录复算依据与待核事项",
+            "references": [
+              "EXPORT"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "VERIFY",
+      "name": "回读交付文件",
+      "type": "model",
+      "color": "#327354",
+      "x": 852,
+      "y": 154,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "VERIFY",
+            "model": {
+              "module": "sys",
+              "modelTitle": "回读交付文件",
+              "name": "VERIFY",
+              "id": "VERIFY",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "VERIFY",
+              "modelId": "VERIFY",
+              "isCollapse": false,
+              "x": 852,
+              "y": 154
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "验证文件路径和正文",
+            "references": [
+              "WORD_MODE",
+              "VERIFY"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "LES_FINISH",
+      "name": "保存最终黑板",
+      "type": "model",
+      "color": "#327354",
+      "x": 1116,
+      "y": 154,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "LES_FINISH",
+            "model": {
+              "module": "sys",
+              "modelTitle": "保存最终黑板",
+              "name": "LES_FINISH",
+              "id": "LES_FINISH",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "LES_FINISH",
+              "modelId": "LES_FINISH",
+              "isCollapse": false,
+              "x": 1116,
+              "y": 154
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "记录门禁与交付路径",
+            "references": [
+              "LES_FINISH"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "SOLVE",
+      "name": "生成可复算主张",
+      "type": "model",
+      "color": "#245C69",
+      "x": 60,
+      "y": 346,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "SOLVE",
+            "model": {
+              "module": "sys",
+              "modelTitle": "生成可复算主张",
+              "name": "SOLVE",
+              "id": "SOLVE",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "SOLVE",
+              "modelId": "SOLVE",
+              "isCollapse": false,
+              "x": 60,
+              "y": 346
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "通用分支 · 按证据求解",
+            "references": [
+              "REVIEW",
+              "SOLVE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PHYSICS",
+      "name": "按操作数复算",
+      "type": "model",
+      "color": "#245C69",
+      "x": 324,
+      "y": 346,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "PHYSICS",
+            "model": {
+              "module": "sys",
+              "modelTitle": "按操作数复算",
+              "name": "PHYSICS",
+              "id": "PHYSICS",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "PHYSICS",
+              "modelId": "PHYSICS",
+              "isCollapse": false,
+              "x": 324,
+              "y": 346
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "分子、分母、来源与适用范围",
+            "references": [
+              "PHYSICS"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "AUDITS",
+      "name": "实体与覆盖审计",
+      "type": "model",
+      "color": "#245C69",
+      "x": 588,
+      "y": 346,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "AUDITS",
+            "model": {
+              "module": "sys",
+              "modelTitle": "实体与覆盖审计",
+              "name": "AUDITS",
+              "id": "AUDITS",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "AUDITS",
+              "modelId": "AUDITS",
+              "isCollapse": false,
+              "x": 588,
+              "y": 346
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "核对来源、覆盖和归因",
+            "references": [
+              "AUDIT_1",
+              "AUDIT_2"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "GATE",
+      "name": "证据门禁",
+      "type": "model",
+      "color": "#5B578E",
+      "x": 852,
+      "y": 346,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "GATE",
+            "model": {
+              "module": "sys",
+              "modelTitle": "证据门禁",
+              "name": "GATE",
+              "id": "GATE",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "GATE",
+              "modelId": "GATE",
+              "isCollapse": false,
+              "x": 852,
+              "y": 346
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "放行、待核或按目标返修",
+            "references": [
+              "GATE",
+              "ROUTE"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "GEN_DELIVERY",
+      "name": "按模式交付",
+      "type": "model",
+      "color": "#327354",
+      "x": 1116,
+      "y": 346,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "GEN_DELIVERY",
+            "model": {
+              "module": "sys",
+              "modelTitle": "按模式交付",
+              "name": "GEN_DELIVERY",
+              "id": "GEN_DELIVERY",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "GEN_DELIVERY",
+              "modelId": "GEN_DELIVERY",
+              "isCollapse": false,
+              "x": 1116,
+              "y": 346
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "待核意见、导出和回读",
+            "references": [
+              "HOLD",
+              "SELECT_DELIVERY",
+              "DELIVER",
+              "DELIVER_REVIEW"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "PATCH",
+      "name": "定向补证与局部补丁",
+      "type": "model",
+      "color": "#936019",
+      "x": 324,
+      "y": 525,
+      "select": false,
+      "locked": false,
+      "pendant": {
+        "data": {
+          "type": "model",
+          "detail": {
+            "id": "PATCH",
+            "model": {
+              "module": "sys",
+              "modelTitle": "定向补证与局部补丁",
+              "name": "PATCH",
+              "id": "PATCH",
+              "pk": [],
+              "fields": []
+            },
+            "component": {
+              "id": "PATCH",
+              "modelId": "PATCH",
+              "isCollapse": false,
+              "x": 324,
+              "y": 525
+            },
+            "fields": [],
+            "familyId": "ple.weekly",
+            "thirdParty": false,
+            "size": {
+              "width": 208,
+              "height": 70
+            },
+            "description": "校验补丁，保留未修改主张",
+            "references": [
+              "SNAPSHOT",
+              "LOOKUP",
+              "REPAIR",
+              "COMPARE"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "links": [
+    {
+      "id": "les-r0",
+      "name": "",
+      "type": "relation",
+      "color": "#245C69",
+      "points": [
+        {
+          "x": 268,
+          "y": 189.0
+        },
+        {
+          "x": 324,
+          "y": 189.0
+        }
+      ],
+      "fromElementId": "RECON",
+      "toElementId": "SOURCE_REVIEW",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r0",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r0",
+              "relationName": "les-r0",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "RECON",
+              "modelRelatedId": "SOURCE_REVIEW",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r0",
+              "relationId": "les-r0",
+              "color": "#245C69",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r1",
+      "name": "",
+      "type": "relation",
+      "color": "#327354",
+      "points": [
+        {
+          "x": 532,
+          "y": 189.0
+        },
+        {
+          "x": 588,
+          "y": 189.0
+        }
+      ],
+      "fromElementId": "SOURCE_REVIEW",
+      "toElementId": "EXPORT",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r1",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r1",
+              "relationName": "les-r1",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "SOURCE_REVIEW",
+              "modelRelatedId": "EXPORT",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r1",
+              "relationId": "les-r1",
+              "color": "#327354",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r2",
+      "name": "",
+      "type": "relation",
+      "color": "#327354",
+      "points": [
+        {
+          "x": 796,
+          "y": 189.0
+        },
+        {
+          "x": 852,
+          "y": 189.0
+        }
+      ],
+      "fromElementId": "EXPORT",
+      "toElementId": "VERIFY",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r2",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r2",
+              "relationName": "les-r2",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "EXPORT",
+              "modelRelatedId": "VERIFY",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r2",
+              "relationId": "les-r2",
+              "color": "#327354",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r3",
+      "name": "",
+      "type": "relation",
+      "color": "#327354",
+      "points": [
+        {
+          "x": 1060,
+          "y": 189.0
+        },
+        {
+          "x": 1116,
+          "y": 189.0
+        }
+      ],
+      "fromElementId": "VERIFY",
+      "toElementId": "LES_FINISH",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r3",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r3",
+              "relationName": "les-r3",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "VERIFY",
+              "modelRelatedId": "LES_FINISH",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r3",
+              "relationId": "les-r3",
+              "color": "#327354",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r4",
+      "name": "显式配置才走通用审查",
+      "type": "relation",
+      "color": "#245C69",
+      "points": [
+        {
+          "x": 164.0,
+          "y": 224
+        },
+        {
+          "x": 164.0,
+          "y": 346
+        }
+      ],
+      "fromElementId": "RECON",
+      "toElementId": "SOLVE",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r4",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r4",
+              "relationName": "les-r4",
+              "relationTitle": "显式配置才走通用审查",
+              "relationType": "ONE2ONE",
+              "modelMainId": "RECON",
+              "modelRelatedId": "SOLVE",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r4",
+              "relationId": "les-r4",
+              "color": "#245C69",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r5",
+      "name": "",
+      "type": "relation",
+      "color": "#245C69",
+      "points": [
+        {
+          "x": 268,
+          "y": 381.0
+        },
+        {
+          "x": 324,
+          "y": 381.0
+        }
+      ],
+      "fromElementId": "SOLVE",
+      "toElementId": "PHYSICS",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r5",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r5",
+              "relationName": "les-r5",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "SOLVE",
+              "modelRelatedId": "PHYSICS",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r5",
+              "relationId": "les-r5",
+              "color": "#245C69",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r6",
+      "name": "",
+      "type": "relation",
+      "color": "#245C69",
+      "points": [
+        {
+          "x": 532,
+          "y": 381.0
+        },
+        {
+          "x": 588,
+          "y": 381.0
+        }
+      ],
+      "fromElementId": "PHYSICS",
+      "toElementId": "AUDITS",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r6",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r6",
+              "relationName": "les-r6",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "PHYSICS",
+              "modelRelatedId": "AUDITS",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r6",
+              "relationId": "les-r6",
+              "color": "#245C69",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r7",
+      "name": "",
+      "type": "relation",
+      "color": "#245C69",
+      "points": [
+        {
+          "x": 796,
+          "y": 381.0
+        },
+        {
+          "x": 852,
+          "y": 381.0
+        }
+      ],
+      "fromElementId": "AUDITS",
+      "toElementId": "GATE",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r7",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r7",
+              "relationName": "les-r7",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "AUDITS",
+              "modelRelatedId": "GATE",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r7",
+              "relationId": "les-r7",
+              "color": "#245C69",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r8",
+      "name": "",
+      "type": "relation",
+      "color": "#327354",
+      "points": [
+        {
+          "x": 1060,
+          "y": 381.0
+        },
+        {
+          "x": 1116,
+          "y": 381.0
+        }
+      ],
+      "fromElementId": "GATE",
+      "toElementId": "GEN_DELIVERY",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r8",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r8",
+              "relationName": "les-r8",
+              "relationTitle": "",
+              "relationType": "ONE2ONE",
+              "modelMainId": "GATE",
+              "modelRelatedId": "GEN_DELIVERY",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r8",
+              "relationId": "les-r8",
+              "color": "#327354",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r9",
+      "name": "可修复的操作数或结论",
+      "type": "relation",
+      "color": "#936019",
+      "points": [
+        {
+          "x": 956.0,
+          "y": 416
+        },
+        {
+          "x": 956,
+          "y": 560
+        },
+        {
+          "x": 532,
+          "y": 560.0
+        }
+      ],
+      "fromElementId": "GATE",
+      "toElementId": "PATCH",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r9",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r9",
+              "relationName": "les-r9",
+              "relationTitle": "可修复的操作数或结论",
+              "relationType": "ONE2ONE",
+              "modelMainId": "GATE",
+              "modelRelatedId": "PATCH",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r9",
+              "relationId": "les-r9",
+              "color": "#936019",
+              "points": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "les-r10",
+      "name": "重算并复审",
+      "type": "relation",
+      "color": "#936019",
+      "points": [
+        {
+          "x": 428.0,
+          "y": 525
+        },
+        {
+          "x": 428.0,
+          "y": 416
+        }
+      ],
+      "fromElementId": "PATCH",
+      "toElementId": "PHYSICS",
+      "pendant": {
+        "data": {
+          "type": "relation",
+          "detail": {
+            "id": "les-r10",
+            "thirdParty": false,
+            "relation": {
+              "id": "les-r10",
+              "relationName": "les-r10",
+              "relationTitle": "重算并复审",
+              "relationType": "ONE2ONE",
+              "modelMainId": "PATCH",
+              "modelRelatedId": "PHYSICS",
+              "modelMainKey": [],
+              "modelRelatedKey": []
+            },
+            "link": {
+              "id": "les-r10",
+              "relationId": "les-r10",
+              "color": "#936019",
+              "points": []
+            }
+          }
+        }
+      }
+    }
+  ]
+}

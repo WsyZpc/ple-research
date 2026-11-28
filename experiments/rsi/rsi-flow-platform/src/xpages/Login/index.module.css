@@ -1,4 +1,6 @@
 .div {
+  position: relative;
+  z-index: 1;
   width: 100%;
   display: flex;
   flex-wrap: wrap;
@@ -15,6 +17,7 @@
 
 .workflowSelector {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

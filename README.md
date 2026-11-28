@@ -3,7 +3,9 @@
 
 ## 第二周｜RSI 人工编排
 
-截至 2026-11-28，六道题均已有 RSI 前端画布。按十条问题逐项验收，**4 条已通过，2 条部分完成，4 条尚未通过**。数据中心 IFC 修正版通过原评分器的结构与几何检查，进入 17 项约束评估，满足 **11/17 项**，本地得分 **0.324**。估算和 E119 已取得初轮评分，新版编排待端到端复评。 [本周进度与证据](results/evidence/week02/README.md)
+六道题均已有 RSI 前端画布及可复评分的交付物。按十条问题逐项验收，**7 条已通过，2 条部分完成，1 条尚未通过**。工程估算仍缺评分认可的小计和坡道 C-6 出处。E119 的共同热路径归因仍待正式复评。 [本周进度与证据](results/evidence/week02/README.md)
+
+组员在 WSL 2 或 Linux 按复跑说明完成一次性配置后，可先运行 `bash experiments/rsi/score_week02.sh site` 复评分 IFC，再配置 LLM 裁判评分其余五题。 [组内复跑说明](experiments/rsi/REPRODUCE.md)
 
 [本周 README 与证据索引](results/evidence/week02/README.md) · [十条问题 CSV](results/evidence/week02/周任务_10条修复对照.csv) · [必查项提取实验 CSV](results/evidence/week02/必查项提取实验记录.csv) · [十条问题 Excel（评分前快照）](results/evidence/week02/周任务_10条修复对照.xlsx) · [RSI 项目源码](experiments/rsi/)
 

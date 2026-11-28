@@ -4,10 +4,12 @@ import type { LoginProps } from './types';
 
 import VisualDiagram from '@horsecoder/visual-core';
 import { Button, Modal } from 'antd';
-import { flowRunFacade } from '@/src/flows/com.horsecoder.common.whuTalent.flowTesting.core/Run';
+import { pleReviewTasks } from '@/src/flows/ple-review';
+import type { PleCaseFeedback, PleReviewResult, PleReviewRun, PleReviewTaskId } from '@/src/flows/ple-review';
 
 import type {
   ElementState,
+  ViewState,
   LinkState,
   VisualCanvasConfig,
   VisualElementConfig,
@@ -17,10 +19,80 @@ import type {
 import StandardModelEntityWrapper from '@/components/StandardModelEntity/wrapper';
 import StandardModelLinkWrapper from '@/components/StandardModelLink/wrapper';
 import type { Point } from '@/utils/design/Point';
-import { getView, refreshCanvasLocked, setView } from './handler/handler/diagramHandler';
+import { refreshCanvasLocked, setView } from './handler/handler/diagramHandler';
 
-import { les_mesh_resolution_test } from './test/les_mesh_resolution_test';
-import { fillCompactionReview } from './test/fill_compaction_review';
+import lesView from '@/public/weekly-flow-assets/les.json';
+import fillView from '@/public/weekly-flow-assets/fill.json';
+import landscapeView from '@/public/weekly-flow-assets/landscape.json';
+import estimateView from '@/public/weekly-flow-assets/estimate.json';
+import fireView from '@/public/weekly-flow-assets/fire.json';
+import siteView from '@/public/weekly-flow-assets/site.json';
+
+const reviewNodeSize = { width: 166, height: 55 };
+
+function toReviewView(view: typeof lesView): ViewState {
+  const sourceSize = view.elements[0].pendant.data.detail.size;
+  const position = ({ x, y }: Point): Point => ({
+    x: 35 + x * reviewNodeSize.width / sourceSize.width,
+    y: y * reviewNodeSize.height / sourceSize.height,
+  });
+
+  return {
+    ...view,
+    elements: view.elements.map((element) => {
+      const { detail } = element.pendant.data;
+      const coordinates = position(element);
+      return {
+        ...element,
+        ...coordinates,
+        type: 'fill-node',
+        pendant: { data: { ...element.pendant.data, detail: {
+          ...detail, size: reviewNodeSize, component: { ...detail.component, ...coordinates },
+        } } },
+      };
+    }),
+    links: view.links.map((link) => {
+      const { detail } = link.pendant.data;
+      const points = link.points.map(position);
+      return {
+        ...link,
+        type: 'fill-relation',
+        points,
+        pendant: { data: { ...link.pendant.data, detail: {
+          ...detail, link: { ...detail.link, points },
+        } } },
+      };
+    }),
+  };
+}
+
+const workflows = [
+  { id: 'les', label: 'LES 网格分辨率', view: toReviewView(lesView) },
+  { id: 'fill', label: '填土压实验收', view: toReviewView(fillView) },
+  { id: 'landscape', label: '景观 L4', view: toReviewView(landscapeView) },
+  { id: 'estimate', label: '工程估算', view: toReviewView(estimateView) },
+  { id: 'fire', label: 'E119 火灾验证', view: toReviewView(fireView) },
+  { id: 'site', label: '数据中心 IFC', view: toReviewView(siteView) },
+] as const;
+
+const reviewStatusLabels: Record<string, string> = {
+  PASS: '通过',
+  EVIDENCE_HOLD: '证据待核',
+  TRANSPORT_PAUSED: '通信暂停',
+  RETRY_CONFLICT: '待重查冲突',
+};
+
+function reviewStatus(status: string) {
+  return reviewStatusLabels[status] ?? status;
+}
+
+async function readReviewRun(response: Response): Promise<PleReviewRun> {
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body) {
+    throw new Error(body?.message || '无法取得运行状态，请检查 RSI 后端日志。');
+  }
+  return body;
+}
 
 function FillReviewNode({ element }: { element: { state: ElementState } }) {
   return (
@@ -88,11 +160,54 @@ function FillReviewLink({ link }: { link: { state: LinkState; slotFrom?: Point }
 /**
  * 组件布局: 登录
  */
+const patchStatusLabels: Record<string, string> = {
+  applied: '已应用', rejected: '校验未通过', evidence_missing: '待补证',
+};
+const physicalStatusLabels: Record<string, string> = {
+  consistent: '复算一致', mismatch: '数值不一致', unverified: '待核',
+};
+const physicalRoleLabels: Record<string, string> = {
+  result: '结果', numerator: '分子', denominator: '分母', base: '基准量', level: '层级',
+};
+
 const LoginPage: React.FC<LoginProps> = () => {
   const [runError, setRunError] = useState('');
   const [running, setRunning] = useState(false);
-  const [workflow, setWorkflow] = useState<'les' | 'fill'>('les');
-  const fillSelected = workflow === 'fill';
+  const [workflow, setWorkflow] = useState<(typeof workflows)[number]>(workflows[0]);
+  const [results, setResults] = useState<Partial<Record<PleReviewTaskId, PleReviewResult>>>({});
+  const [resultOpen, setResultOpen] = useState(false);
+  const [feedback, setFeedback] = useState<{ task: string; cases?: PleCaseFeedback[]; error?: string }>();
+  const taskId = workflow.id === 'site' ? null : workflow.id;
+  const score = taskId ? pleReviewTasks[taskId] : null;
+  const result = taskId ? results[taskId] : undefined;
+  const physicalChecks = result?.physicalChecks ?? [];
+  const caseFeedback = feedback?.task === workflow.id ? feedback : null;
+
+  function openResult() {
+    if (!resultOpen) setFeedback(undefined);
+    setResultOpen(true);
+  }
+
+  useEffect(() => {
+    if (!resultOpen) return;
+    const controller = new AbortController();
+    const task = workflow.id;
+    async function loadFeedback() {
+      try {
+        const query = new URLSearchParams({ task });
+        const response = await fetch('/api/ple-case-feedback?' + query, { signal: controller.signal });
+        const data = await response.json() as { cases?: PleCaseFeedback[]; message?: string };
+        if (!response.ok || !Array.isArray(data.cases)) throw new Error(data.message ?? '案例记录暂不可用。');
+        if (!controller.signal.aborted) setFeedback({ task, cases: data.cases });
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setFeedback({ task, error: error instanceof Error ? error.message : '案例记录暂不可用。' });
+        }
+      }
+    }
+    void loadFeedback();
+    return () => controller.abort();
+  }, [resultOpen, workflow.id]);
 
   // 内部数据: diagramRefInner(diagramRef)
   const diagramRef = useRef<React.ComponentRef<typeof VisualDiagram>>(null);
@@ -101,15 +216,15 @@ const LoginPage: React.FC<LoginProps> = () => {
 
   useEffect(() => {
     if (diagramRef.current) {
-      refreshCanvasLocked(diagramRef, fillSelected);
-      setView(diagramRef, fillSelected ? fillCompactionReview : les_mesh_resolution_test);
+      refreshCanvasLocked(diagramRef, true);
+      setView(diagramRef, workflow.view);
     }
-  }, [fillSelected]);
+  }, [workflow]);
 
   const elementConfig: VisualElementConfig = useMemo(
     () => ({
       components: {
-        'fill-node': { component: FillReviewNode, minSize: { width: 166, height: 55 } },
+        'fill-node': { component: FillReviewNode, minSize: reviewNodeSize },
         model: {
           component: StandardModelEntityWrapper,
           minSize: {
@@ -155,76 +270,75 @@ const LoginPage: React.FC<LoginProps> = () => {
         className={styles.div}
       >
         <div className={styles.workflowSelector} role="group" aria-label="选择编排">
-          <Button type={fillSelected ? 'default' : 'primary'} aria-pressed={!fillSelected}
-            disabled={running} onClick={() => { setWorkflow('les'); setRunError(''); }}>
-            LES 网格分辨率
-          </Button>
-          <Button type={fillSelected ? 'primary' : 'default'} aria-pressed={fillSelected}
-            disabled={running} onClick={() => { setWorkflow('fill'); setRunError(''); }}>
-            填土压实验收
-          </Button>
+          {workflows.map((option) => (
+            <Button
+              key={option.id}
+              type={workflow.id === option.id ? 'primary' : 'default'}
+              aria-pressed={workflow.id === option.id}
+              disabled={running}
+              onClick={() => { setWorkflow(option); setRunError(''); }}
+            >
+              {option.label}
+            </Button>
+          ))}
         </div>
-        {fillSelected && (
-          <span className={styles.workflowSummary}>
-            回放路径预览 · 局部修订 1 次 · 覆盖 10/10 · 本地评分 78/108
-          </span>
-        )}
+        <span className={styles.workflowSummary} aria-live="polite">
+          {score ? (
+            <>
+              基线 {score.baseline}/{score.possible}
+              {score.recorded !== null && ' · 历史本地评分 ' + score.recorded + '/' + score.possible}
+              {'（' + score.scoreMethod + '）'}
+            </>
+          ) : 'P10 本地回放 · 结构和几何通过 · 约束 11/17 · 得分 0.324'}
+          {running && ' · 正在运行并等待评分'}
+          {result && !running && (
+            <>
+              {' · 本次：' + reviewStatus(result.status)}
+              {result.retries !== null && ' · 局部修订 ' + result.retries + ' 次'}
+              {result.coverage && ' · 覆盖 ' + result.coverage.covered + '/' + result.coverage.required}
+              {result.grading?.state === 'measured'
+                ? ' · 本次实测 ' + result.grading.score.toFixed(3)
+                : ' · 本次未测得分数'}
+            </>
+          )}
+        </span>
         {runError && <span role="alert">{runError}</span>}
-        {!fillSelected && <Button
+        <Button type="link" onClick={openResult}>{result && !running ? '查看本次结果' : '查看案例记录'}</Button>
+        {taskId ? <Button
           className={styles.divButton0}
           type="primary"
           loading={running}
           onClick={async () => {
             setRunError('');
             setRunning(true);
+            setResults((previous) => ({ ...previous, [taskId]: undefined }));
             try {
-              const diagram = getView(diagramRef);
-              if (!diagram) {
-                throw new Error('画布还没初始化，请稍后再运行。');
-              }
-
-              const { result } = await flowRunFacade({
-                structure: JSON.stringify({
-                  ...diagram,
-                  blackboard: {
-                    task_dir: 'demo',
-                    instruction: '扫描任务资料',
-                    retry_count: 0,
-                  },
-                }),
+              const response = await fetch('/api/ple-review', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ task: taskId }),
               });
-
-              if (typeof result !== 'string') {
-                throw new Error('后端没有返回运行结果。');
+              let run = await readReviewRun(response);
+              const query = new URLSearchParams({ task: taskId, run: run.id });
+              while (run.state === 'running') {
+                await new Promise((resolve) => setTimeout(resolve, 2500));
+                run = await readReviewRun(await fetch('/api/ple-review?' + query, { cache: 'no-store' }));
               }
-              const board = JSON.parse(result) as {
-                file_index?: unknown[];
-                authority_docs?: string[];
-              } | null;
-              if (!Array.isArray(board?.file_index) || !Array.isArray(board?.authority_docs)) {
-                throw new Error('后端没有返回文件索引，请检查黑板和后端版本。');
-              }
-
-              Modal.info({
-                title: '工作区扫描结果',
-                content: (
-                  <pre style={{ maxHeight: 320, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
-                    {JSON.stringify({
-                      file_index: board.file_index,
-                      authority_docs: board.authority_docs,
-                    }, null, 2)}
-                  </pre>
-                ),
-              });
+              if (run.state === 'failed') throw new Error(run.message);
+              const review = run.result;
+              setResults((previous) => ({ ...previous, [taskId]: review }));
+              openResult();
             } catch (error) {
-              setRunError(error instanceof Error ? error.message : '运行失败，请检查接口响应。');
+              setRunError(error instanceof Error ? error.message : '运行失败。');
             } finally {
               setRunning(false);
             }
           }}
         >
-          {`运行`}
-        </Button>}
+          运行
+        </Button> : (
+          <Button className={styles.divButton0} href="/weekly-flows?task=site">查看 P10 全图</Button>
+        )}
       </div>
       <VisualDiagram
         // className={styles.divDiv0}
@@ -232,6 +346,66 @@ const LoginPage: React.FC<LoginProps> = () => {
         // {...props.actions.eventsDiv}
         canvasConfig={canvasConfig}
       />
+      <Modal title={workflow.label + (result ? '运行结果' : '案例记录')} open={resultOpen} footer={null}
+        onCancel={() => setResultOpen(false)}>
+        {result && (
+          <>
+            <p>流程状态：{reviewStatus(result.status)}</p>
+            {result.decisionReason === 'PHYSICAL_REPAIR_NO_PROGRESS' && <p>物理复算没有新增可核验证据，本项保持待核。</p>}
+            {result.decisionReason === 'PHYSICAL_RETRY_EXHAUSTED' && <p>物理复算已用完局部重试预算。</p>}
+            {result.physicalPatch && (
+              <p>
+                局部补丁：{patchStatusLabels[result.physicalPatch.status] ?? result.physicalPatch.status}
+                {result.physicalPatch.calls !== null && result.physicalPatch.calls > 1 && '（同轮纠正返回格式）'}
+              </p>
+            )}
+            {physicalChecks.length > 0 && (
+              <ul aria-label="物理复算">
+                {physicalChecks.map((check, index) => (
+                  <li key={check.claimId + '-' + index}>
+                    {check.claimId} · {physicalStatusLabels[check.status] ?? check.status}
+                    {check.expectedValue !== null && ' · ' + check.expectedValue + (check.unit ? ' ' + check.unit : '')}
+                    {check.residuals.length > 0 && (
+                      <ul>
+                        {check.residuals.map((item) => (
+                          <li key={item.role + '-' + item.code}>
+                            {physicalRoleLabels[item.role] ?? item.role} · {item.code}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {result.grading?.state === 'measured' ? (
+              <p>本次评分：{result.grading.score.toFixed(3)}
+                {result.grading.points !== null && result.grading.maximum !== null
+                  && '（' + result.grading.points + '/' + result.grading.maximum + ' 分）'}</p>
+            ) : <p>本次评分：{result.grading?.message ?? '此轮未记录评分。'}</p>}
+            {result.schemaOk !== null && <p>交付物回读：{result.schemaOk ? '通过' : '未通过'}</p>}
+            {result.artifactPath && <p style={{ overflowWrap: 'anywhere' }}>交付物：{result.artifactPath}</p>}
+            {result.traceId && <p style={{ overflowWrap: 'anywhere' }}>追踪编号：{result.traceId}</p>}
+          </>
+        )}
+        <section aria-label="案例验收记录">
+          <h3>案例验收记录（本地 CSV）</h3>
+          {!caseFeedback && <p>正在读取案例记录…</p>}
+          {caseFeedback?.error && <p>{caseFeedback.error}</p>}
+          {caseFeedback?.cases?.length === 0 && <p>CSV 中暂无这道题的案例记录。</p>}
+          {caseFeedback?.cases && caseFeedback.cases.length > 0 && (
+            <ul>
+              {caseFeedback.cases.map(({ id, issue, criteria, status }) => (
+                <li key={id}>
+                  <p><strong>{id} · {issue}</strong></p>
+                  <p>验收判据：{criteria}</p>
+                  <p>记录状态：{status}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </Modal>
     </>
   );
 };
