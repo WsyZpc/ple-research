@@ -5,35 +5,217 @@
 
 | 仓库 | 内容与使用方式 |
 | --- | --- |
-| [WsyZpc/rsi-data-spring-boot](https://github.com/WsyZpc/rsi-data-spring-boot) | 后端应用。包含 Java 流程、Python 原子能力、交付物生成和统一评分脚本。按该仓 README 配置数据目录并启动后端。 |
-| [WsyZpc/rsi-data-platform](https://github.com/WsyZpc/rsi-data-platform) | 前端应用。选择任务、查看人工编排画布、调用后端，展示运行反馈和本地 CSV 案例记录。 |
+| [后端独立仓 · WsyZpc/rsi-data-spring-boot](https://github.com/WsyZpc/rsi-data-spring-boot) | 独立仓待发布。当前可从本仓的 [RSI Spring Boot 后端](experiments/rsi/rsi-flow-spring-boot/) 启动 Java 流程、Python 原子能力、交付物生成和评分接口。 |
+| [前端独立仓 · WsyZpc/rsi-data-platform](https://github.com/WsyZpc/rsi-data-platform) | 独立仓待发布。当前可从本仓的 [RSI 前端](experiments/rsi/rsi-flow-platform/) 启动页面、查看人工编排画布、调用后端并读取案例记录。 |
 | [WsyZpc/ple-research](https://github.com/WsyZpc/ple-research) | 组内研究说明。保存十条案例清单、人工调整分析、交付物、历史评分和复跑说明。 |
 | [WsyZpc/ple-research-kaggle](https://github.com/WsyZpc/ple-research-kaggle) | 比赛方向实验仓。 |
 
-前端随仓提供固定版本的上游画布包。后端通过 Maven 引用 RSI 引擎 `flow-spring-boot-starter:0.4.14`。本周改动位于两个应用及其业务编排。 [上游画布版本](https://github.com/ymxiong/rsi-flow-visual/tree/43b8f53)
+组员目前克隆一次 `WsyZpc/ple-research` 即可取得这里的前端、后端和画布源码。请保留 `experiments/rsi` 下三个项目的同级目录关系。前端通过 pnpm 加载同级的画布包，后端通过 Maven 引用 RSI 引擎 `flow-spring-boot-starter:0.4.14`。 [本仓画布组件](experiments/rsi/rsi-flow-visual/) · [上游画布版本](https://github.com/ymxiong/rsi-flow-visual/tree/43b8f53)
 
 ## 第二周｜RSI 人工编排
 
-本周从六道原题拆出十条典型案例。人工调整集中在证据定位、物理复算、覆盖核查、局部返修和交付回读。按当前问题表，**7 条已通过、2 条部分完成、1 条尚未通过**。这些记录包含真实模型运行、固定回复回放和既有交付物复评。 [十条问题 CSV](results/evidence/week02/周任务_10条修复对照.csv) · [本周证据索引](results/evidence/week02/README.md)
+本周从六道 PLE 原题拆出十条可以判定对错的案例，为每条记录原题输入、失败原因、通过判据和修复前后证据。我们在 RSI 中人工选择原子能力、配置节点顺序及分支，再用同一份题目材料检查调整后的交付物。按各案例的验收判据，**7 条已通过、2 条部分完成、1 条尚未通过**。 [十条问题 CSV](results/evidence/week02/周任务_10条修复对照.csv) · [本周证据索引](results/evidence/week02/README.md)
 
-| 案例 | 人工调整及结果 | 整题本地参考分 |
-| --- | --- | ---: |
-| case1–case3 · LES 网格分辨率 | 核对火源区尺度、加密区证据及 SGS 闭合记录，补做复算和待核交付。 | 51/82 |
-| case4–case5 · 填土压实验收 | 核对料源、逐点压实结果及 RFI 079。固定回复回放通过，通用自动版待实跑复评。 | 78/108 |
-| case6–case7 · 工程估算核查 | 绑定图纸与清单行，并反查检修坡道。数量已核验，小计仍待复评，坡道的 C-6 出处待补。 | 25/46 |
-| case8 · 景观修订 | 核对 Condition 14 适用性和工作人员层级处置的前提。该问题已通过，整题仍保留待补证据。 | 72/77 |
-| case9 · E119 火灾试验验证 | 增加热路径对照和定向返修。共同偏差的归因仍待真实模型产物复评。 | 75/208 |
-| case10 · 数据中心 IFC | 加入契约回读和几何检查。修订后通过模型提取并进入约束评分。 | 0.324 |
+### 十条案例的前后对照
 
-整题参考分对应已保存的交付物。各案例的验收状态以问题 CSV 为准。 [整题评分及交付物指纹](results/evidence/week02/reproducible/reference-scores.json) · [必查项提取实验](results/evidence/week02/checklist-extraction/README.md)
+| 案例 | 修复前 | 人工编排后的结果 | 验收状态 |
+| --- | --- | --- | --- |
+| P01 · LES 火源区网格 | 误用 0.5 m 背景网格，分辨率指标约 7.5。 | 锁定火源区 0.125 m 网格，复算指标约 29.9，判定超出 5–10 目标带。 | 18/18 |
+| P02 · LES 探针位置 | 缺少加密区边界，仍断言探针在区内。 | 回查加密区半径与高度，两项均未记录，保留探针位置待核。 | 8/8 |
+| P03 · LES 闭合选择 | 提前关闭审查项，缺少 SGS 闭合选择及记录位置。 | 保持 Item 4 开放，并在备忘录写明 SGS 闭合选择应补记在项目 case setup 记录。 | 15/15 |
+| P04 · 填土料源与逐点核查 | 当地填料验收误用 Larchwood Pit 的击实试验。 | 核对 Block C 北侧堆料和 FD-14 至 FD-17 的处置，缺同料源 D1557 试验时保留待核。 | 固定回复回放 11/31 → 31/31 |
+| P05 · RFI 079 与级配复验 | 遗漏 RFI 079 批准的堆料范围及复验状态。 | 在 Item 012 的覆盖检查中补明批准范围、仍待完成的级配复验和后续动作。 | 固定回复回放 9/9 |
+| P06 · 工程估算数量与小计 | 将项目 2.36 误列为 2.35，数量和小计出错。 | 2.36 的 10 EA 已获评分认可，第 2 节小计仍待补齐。 | 部分完成 |
+| P07 · 检修坡道对账 | 备忘录遗漏价目表无匹配项的坡道。 | 已指出无匹配单价并说明 C-9 基层做法，仍缺 C-6 平面图出处。 | 部分完成 |
+| P08 · 景观批准条件 | 遗漏 Condition 14 与工作人员层级处置的关系。 | 核对批准函、L-4 图纸与范围，写出适用性和处置前提。 | 20/20 |
+| P09 · E119 热路径归因 | 将共同热偏差主要归给钢拉结件。 | 增加场均与控制点对照、独立归因审校和定向返修。固定回复回放通过，真实评分的相关条目仍为 0/30。 | 尚未通过 |
+| P10 · 数据中心 IFC | 旧门禁放行后，原评分器无法提取历史模型。 | 加入契约及几何检查，修订 IFC 后进入原评分器约束评估，满足 11/17 项。 | 通过模型提取判据 |
+
+整题保存的本地参考分为 LES **51/82**、填土 **78/108**、景观 **72/77**、估算 **25/46**、E119 **75/208**、IFC **0.324**。案例验收按各自的评分条目或门禁判据计算。填土成绩来自固定回复回放，通用自动清单版待实跑复评。 [整题评分及交付物指纹](results/evidence/week02/reproducible/reference-scores.json) · [必查项提取实验](results/evidence/week02/checklist-extraction/README.md)
+
+### 人工编排做了什么
+
+- **先定位证据再求解。** 扫描工作区、核对文件及版本，生成必查项或提取复算所需数据。估算把图纸中的计量对象拆成独立观察，再关联清单行与单价。同一构件在图纸和表格有不同标识时保留两处出处。
+- **独立核对来源、覆盖和数值。** 审计读取原始证据和可核对的结论，检查实体归属、遗漏条目与确定性计算。LES 用原始记录复算网格尺度，E119 用场均与控制点检查热路径归因。
+- **按问题局部回修。** 有可验证的残差时，门禁把待补证的条目送回对应节点。证据仍不足时保留待核结论。通信失败单独记录，暂停后可从节点快照恢复，避免重跑已完成的工程步骤。
+- **把导出、回读和评分接起来。** Word 或 IFC 的实际路径写入 `artifact_path`。回读节点先确认文档内容或 IFC 契约，随后由原 PLE 验证器给交付物评分。运行记录同时保留回读状态、工程结论和评分。 [编排定义](experiments/rsi/rsi-flow-spring-boot/core-flow/src/main/resources/flow/Orchestration/) · [原子能力注册](experiments/rsi/rsi-flow-spring-boot/core-flow/src/main/resources/flow/Skills/) · [节点回放证据](results/evidence/week02/recovery/)
+
+下一阶段用这十条人工编排记录做对照，让模型根据题型和证据缺口生成或调整结构。在完成率达标的前提下，比较每题人工介入次数、修改节点数和复评分结果。
 
 ## 组内复跑
 
-1. 按后端仓 README 配置 PLE 数据目录和模型，启动 RSI 后端，再按前端仓 README 安装依赖并启动页面。前端的案例反馈可以直接读取本仓的周任务 CSV。
-2. LES、填土、景观、估算和 E119 可由前端发起后端运行。配置评测工具后，页面会等待本次交付物评分。数据中心 IFC 在当前前端可看画布和验收记录，评分通过命令行复现。
-3. 在 WSL 2 或 Linux 按复跑说明配置 PLE 工具。可先运行 `bash experiments/rsi/score_week02.sh site` 复评 IFC。其余五题的 Word 评分需要本机裁判配置。 [组内复跑说明](experiments/rsi/REPRODUCE.md)
+下面以 **Windows 的 IDEA 启动后端，WSL 2 启动前端和评分器** 为例。路径为示例，请换成自己的实际目录。准备 Git、IDEA 和 Java 8、Windows Python 3.12、WSL 中的 Node 24 和 pnpm 10。需要评分时还要准备 Docker、uv 和 PLE 数据集访问权限。
 
-当前页面按原题启动流程，十条 case 的验收反馈从 CSV 读取。逐 case 的独立前端运行仍待验收。
+### 1. 克隆仓库并准备题库
+
+在 Windows PowerShell 克隆一份供 IDEA 和 Windows Python 使用。
+
+```powershell
+New-Item -ItemType Directory -Force C:\work\ple-submissions | Out-Null
+git clone https://github.com/WsyZpc/ple-research.git C:\work\ple-research
+Set-Location C:\work\ple-research
+```
+
+在 WSL 克隆一份用于安装 Node 依赖及运行评分器。
+
+```bash
+cd ~
+git clone https://github.com/WsyZpc/ple-research.git
+```
+
+通过课程数据渠道或获授权的 Hugging Face 数据集取得原题。若从 Hugging Face 下载，先完成第 4 步的 Kit 安装，再执行其下载命令。示例题库放在 Windows 的 `C:\work\ple-data\tasks`，WSL 中读取同一个目录 `/mnt/c/work/ple-data/tasks`。每个任务子目录应含 `instruction.md`、`task.toml`、`environment/` 和用于评分的 `tests/`。先用 LES 核对目录层级。 [PLE 开发集与访问授权](https://huggingface.co/datasets/google/physical-engineerings-last-exam)
+
+```powershell
+Get-ChildItem 'C:\work\ple-data\tasks\les-mesh-resolution' -Name
+```
+
+### 2. 在 IDEA 启动后端并单跑 LES
+
+在 Windows PowerShell 为后端准备一个固定的 Python 解释器。通过同一个解释器验证依赖是否能导入。
+
+```powershell
+Set-Location C:\work\ple-research
+py -3.12 -m venv C:\work\ple-python
+$python = 'C:\work\ple-python\Scripts\python.exe'
+& $python -m pip install -r .\experiments\rsi\requirements-les.txt openpyxl ifcopenshell shapely
+& $python -c "import docx, pypdf, openpyxl, ifcopenshell, shapely; print('Python dependencies OK')"
+```
+
+1. 在 IDEA 打开 `C:\work\ple-research\experiments\rsi\rsi-flow-spring-boot\pom.xml`，选择 Java 8，按课程或组内说明配置 Maven 仓库访问并重新加载依赖。
+2. 选择已有的 **AppTestStarter Windows** 运行配置。手动新建时选择模块 `core-test`，主类填写 `com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter`，Program arguments 填 `--server.port=18080`。
+3. 保留 VM options 已有的 DNS 参数，追加 `-Dple.python="C:\work\ple-python\Scripts\python.exe"`。在同一个配置窗口填写下表中的环境变量，然后运行。
+
+| IDEA 环境变量 | 示例或用途 |
+| --- | --- |
+| `PLE_TASK_ROOT` | `C:\work\ple-data\tasks` |
+| `PLE_ARTIFACT_ROOT` | `C:\work\ple-submissions`，前端自动评分也指向此目录 |
+| `PLE_LLM_BASE_URL`、`PLE_LLM_MODEL`、`PLE_LLM_API_KEY` | 需要模型的流程使用这组设置。填写组内授权的地址、模型和密钥 |
+| `RSI_DB_URL`、`RSI_DB_USERNAME`、`RSI_DB_PASSWORD` | 使用需要数据库的运行配置时，按组内设置填写 |
+
+保持 IDEA 后端运行，在 Windows PowerShell 单独发起一次 LES。端口检查通过后，后一个请求会实际调用流程并返回本次黑板。
+
+```powershell
+Set-Location C:\work\ple-research
+Test-NetConnection 127.0.0.1 -Port 18080
+$board = & .\experiments\rsi\run_les_review.ps1 -TaskId les-mesh-resolution -TaskRoot 'C:\work\ple-data\tasks'
+$board | Format-List route_status, retry_count, schema_ok, artifact_path, trace_id
+Test-Path -LiteralPath $board.artifact_path
+```
+
+看到本次 `trace_id`、`schema_ok=True` 和实际存在的 Word，就确认了「读取原题 → 执行编排 → 导出 → 回读」这条路径。`EVIDENCE_HOLD` 表示工程审查还有证据待补，仍可有可读的待核交付物。 [后端启动与调用](experiments/rsi/README.md#启动后端并调用已有流程)
+
+### 3. 从 WSL 启动前端并验证联调
+
+```bash
+cd ~/ple-research/experiments/rsi/rsi-flow-platform
+nvm install 24
+nvm use 24
+command -v pnpm >/dev/null || npm install --global pnpm@10.34.9
+node -v
+pnpm -v
+pnpm install --frozen-lockfile
+
+export PLE_TASKS_ROOT=/mnt/c/work/ple-data/tasks
+export PLE_CASE_FEEDBACK_CSV="$HOME/ple-research/results/evidence/week02/周任务_10条修复对照.csv"
+export RSI_BACKEND_ORIGIN=http://127.0.0.1:18080
+curl --noproxy '*' -fsS "$RSI_BACKEND_ORIGIN/v2/api-docs" -o /dev/null
+```
+
+如果上面的连通检查失败，而 PowerShell 检查显示 18080 已启动，WSL 2 使用 NAT 时可改用 Windows 宿主机地址。镜像网络可继续用 `127.0.0.1`。 [Microsoft WSL 网络说明](https://learn.microsoft.com/windows/wsl/networking)
+
+```bash
+windows_host=$(ip route show default | awk 'NR == 1 {print $3}')
+export RSI_BACKEND_ORIGIN="http://$windows_host:18080"
+curl --noproxy '*' -fsS "$RSI_BACKEND_ORIGIN/v2/api-docs" -o /dev/null
+```
+
+连通后在同一个 WSL 终端运行 `pnpm dev`。在浏览器打开 [运行首页](http://localhost:3000/) 或 [六题编排画布](http://localhost:3000/weekly-flows)。
+
+1. 首页选「LES 网格分辨率」并点「运行」。在浏览器 Network 查看 `POST /api/ple-review` 和后续轮询，同时在 IDEA 查看本次流程日志。页面出现本次追踪编号、Word 路径和回读结果，即可证明前端收到了后端产物。
+2. LES、填土、景观、估算和 E119 可以从首页发起原题运行。数据中心 IFC 在这个版本提供画布和案例结果，可通过下方命令评分已有候选。每次运行以原题为单位，十条细分案例的验收反馈由 CSV 读取。
+
+### 4. 在 WSL 运行 PLE 评分器
+
+首次只需安装一次。Windows 上启动 Docker Desktop 并启用当前 Ubuntu 的 WSL 集成。
+
+```bash
+mkdir -p "$HOME/ple_harness"
+git clone https://github.com/google-research/ple.git "$HOME/ple_harness/ple"
+git -C "$HOME/ple_harness/ple" checkout 8320f0402fdca9f42476607f72bcfd5271cd50c9
+(cd "$HOME/ple_harness/ple" && uv sync --locked)
+uv tool install harbor==0.20.0 --with websockets
+docker info
+```
+
+通过 Hugging Face 取得数据的组员，在数据集页面确认读权限后，在 WSL 执行以下命令。已从课程取得相同布局的任务可以直接评分。
+
+```bash
+read -rs -p 'Hugging Face read token: ' HF_TOKEN
+printf '\n'
+export HF_TOKEN
+"$HOME/ple_harness/ple/.venv/bin/hf" download google/physical-engineerings-last-exam \
+  --repo-type dataset --include 'tasks/**' --local-dir /mnt/c/work/ple-data
+```
+
+从本仓根目录先验证六个已保存产物，再给 IFC 样例实际评分。IFC 评分无需裁判密钥，参考分为 **0.324**。
+
+```bash
+cd ~/ple-research
+export PLE_TASK_ROOT=/mnt/c/work/ple-data/tasks
+bash experiments/rsi/score_week02.sh all --prepare-only
+bash experiments/rsi/score_week02.sh site
+```
+
+给五道 Word 题评分需要组内批准的裁判端点。历史对照使用 `qwen3.5-plus`。在同一个 WSL 终端设置变量，密钥由终端隐藏读取。
+
+```bash
+export JUDGE_MODEL=qwen3.5-plus
+read -r -p 'Judge base URL: ' JUDGE_BASE_URL
+export JUDGE_BASE_URL
+read -rs -p 'Judge API key: ' JUDGE_API_KEY
+printf '\n'
+export JUDGE_API_KEY
+bash experiments/rsi/score_week02.sh all
+```
+
+给刚生成的 Word 评分时，用本轮的 `artifact_path`。下面的 Windows 路径需换成实际返回的值。评分日志会打印本轮目录，结果可在其中的 `score/results.json` 查看。
+
+```bash
+artifact=$(wslpath -u 'C:\work\ple-submissions\les-mesh-resolution\实际运行目录\filesystem\CFDME-2025-041_resolution_note_revA.docx')
+bash experiments/rsi/score_week02.sh les --artifact "$artifact"
+```
+
+### 5. 在前端显示本次实测分数
+
+若希望前端在交付后自动评分，保留第 3 步前端变量、第 4 步裁判变量和 Docker 服务。在**启动前端的同一个 WSL 终端**追加下面三项，然后重启前端。
+
+```bash
+cd ~/ple-research/experiments/rsi/rsi-flow-platform
+export PLE_SCORER_SCRIPT="$(realpath ../rsi-flow-spring-boot/scripts/score_ple_artifact.py)"
+export PLE_EVAL_KIT="$HOME/ple_harness/ple"
+export PLE_SCORE_ARTIFACT_ROOT=/mnt/c/work/ple-submissions
+pnpm dev
+```
+
+再运行一次 LES。页面先等待后端生成交付物，然后调用评分器，显示本次实测分数或未测得原因。前端自动评分记录默认在 `~/ple-score-runs/`。工程审查状态看 `route_status`，回读状态看 `schema_ok`，评分是否完成看评分报告中的 `measured`。 [评分入口与各题短名](experiments/rsi/REPRODUCE.md)
+
+### 常见卡点
+
+| 现象 | 先检查什么 |
+| --- | --- |
+| 前端提示连接失败 | 在运行 Next.js 的终端重跑第 3 步的连通检查。Windows 后端端口可用时，核对 WSL 的后端地址和防火墙配置。 |
+| 前端提示题面或材料缺失 | 比对前端 `PLE_TASKS_ROOT` 和后端 `PLE_TASK_ROOT`。两边路径写法不同，但都应指向同一份题库下的 `tasks` 目录。 |
+| 后端返回 `TRANSPORT_PAUSED` | 查看本次追踪编号的日志，恢复模型连接后，把该轮的 `final.json` 传给 `replay_review.py` 执行 `resume`。 |
+| Word 已回读，页面仍显示未测得分数 | 核对 Docker、裁判变量及 WSL 中可读的产物根目录。查看本轮 `evaluator.log`，也可用命令行单独复评分同一文件。 |
+
+恢复通信暂停的流程时，在 Windows PowerShell 用该次实际的轨迹路径执行：
+
+```powershell
+Set-Location C:\work\ple-research
+& 'C:\work\ple-python\Scripts\python.exe' .\experiments\rsi\replay_review.py '<本轮轨迹目录>\final.json' resume
+```
+
+[节点回放与通信恢复记录](results/evidence/week02/recovery/)
 
 ## 第一周｜数据集调研与六题基线
 
