@@ -16,18 +16,17 @@ docker info
 cd ~/ple-research
 ```
 
-在 Hugging Face 用自己的账号申请读权限。已有原始数据时，可将 `PLE_TASK_ROOT` 指向包含各题 `task.toml` 的父目录。首次评分时，评分器会使用 HF 读令牌下载所选题目。[PLE 数据集及授权](https://huggingface.co/datasets/google/physical-engineerings-last-exam)
+在 Hugging Face 用自己的账号申请读权限。以下命令会从官方源下载六道题的题面、材料及验证器，锁定到历史复评所用的数据版本 `e0c21fa`。已经通过课程渠道取得题库时，直接把 `PLE_TASK_ROOT` 指向包含各题 `task.toml` 的父目录。 [PLE 数据集及授权](https://huggingface.co/datasets/google/physical-engineerings-last-exam)
 
 ```bash
-# 使用现有数据目录时
-export PLE_TASK_ROOT="$HOME/ple_harness/data/tasks"
-
-# 改用官方 Kit 下载时
-unset PLE_TASK_ROOT
 read -rs -p 'Hugging Face token: ' HF_TOKEN
 printf '\n'
 export HF_TOKEN
+bash experiments/rsi/fetch_week02_tasks.sh
+export PLE_TASK_ROOT="$HOME/ple_harness/data/tasks"
 ```
+
+已在同一个 WSL 环境登录 Hugging Face CLI 的组员可直接运行下载脚本。给 Windows 后端共享本机的同一份题库时，可以指定 `bash experiments/rsi/fetch_week02_tasks.sh /mnt/c/work/ple-data`，随后将 WSL 的题库变量指向 `/mnt/c/work/ple-data/tasks`，IDEA 的 `PLE_TASK_ROOT` 指向 `C:\work\ple-data\tasks`。
 
 ## 出第一条分数
 

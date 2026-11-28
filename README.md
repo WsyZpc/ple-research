@@ -64,7 +64,7 @@ git clone https://github.com/WsyZpc/rsi-data-platform.git
 git clone https://github.com/WsyZpc/ple-research.git
 ```
 
-通过课程数据渠道或获授权的 Hugging Face 数据集取得原题。若从 Hugging Face 下载，先完成第 4 步的 Kit 安装，再执行其下载命令。示例题库放在 Windows 的 `C:\work\ple-data\tasks`，WSL 中读取同一个目录 `/mnt/c/work/ple-data/tasks`。每个任务子目录应含 `instruction.md`、`task.toml`、`environment/` 和用于评分的 `tests/`。先用 LES 核对目录层级。 [PLE 开发集与访问授权](https://huggingface.co/datasets/google/physical-engineerings-last-exam)
+通过课程数据渠道或获授权的 Hugging Face 数据集取得原题。GitHub 提供六题下载脚本和复评分用的交付物，原始题库由官方按账号授权。若从 Hugging Face 下载，先完成第 4 步的 Kit 安装，再运行六题下载脚本。示例题库放在 Windows 的 `C:\work\ple-data\tasks`，WSL 中读取同一个目录 `/mnt/c/work/ple-data/tasks`。每个任务子目录应含 `instruction.md`、`task.toml`、`environment/` 和用于评分的 `tests/`。先用 LES 核对目录层级。 [PLE 开发集与访问授权](https://huggingface.co/datasets/google/physical-engineerings-last-exam)
 
 ```powershell
 Get-ChildItem 'C:\work\ple-data\tasks\les-mesh-resolution' -Name
@@ -152,14 +152,14 @@ uv tool install harbor==0.20.0 --with websockets
 docker info
 ```
 
-通过 Hugging Face 取得数据的组员，在数据集页面确认读权限后，在 WSL 执行以下命令。已从课程取得相同布局的任务可以直接评分。
+通过 Hugging Face 取得数据的组员，在数据集页面确认读权限后，在 WSL 执行以下命令。脚本从官方源下载本周复评所用版本的六道题，并检查题面、材料和验证器目录。已从课程取得相同布局的任务可以直接评分。
 
 ```bash
+cd ~/ple-research
 read -rs -p 'Hugging Face read token: ' HF_TOKEN
 printf '\n'
 export HF_TOKEN
-"$HOME/ple_harness/ple/.venv/bin/hf" download google/physical-engineerings-last-exam \
-  --repo-type dataset --include 'tasks/**' --local-dir /mnt/c/work/ple-data
+bash experiments/rsi/fetch_week02_tasks.sh /mnt/c/work/ple-data
 ```
 
 从本仓根目录先验证六个已保存产物，再给 IFC 样例实际评分。IFC 评分无需裁判密钥，参考分为 **0.324**。
