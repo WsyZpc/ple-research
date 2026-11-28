@@ -5,12 +5,12 @@
 
 | 仓库 | 内容与使用方式 |
 | --- | --- |
-| [后端独立仓 · WsyZpc/rsi-data-spring-boot](https://github.com/WsyZpc/rsi-data-spring-boot) | 独立仓待发布。当前可从本仓的 [RSI Spring Boot 后端](experiments/rsi/rsi-flow-spring-boot/) 启动 Java 流程、Python 原子能力、交付物生成和评分接口。 |
-| [前端独立仓 · WsyZpc/rsi-data-platform](https://github.com/WsyZpc/rsi-data-platform) | 独立仓待发布。当前可从本仓的 [RSI 前端](experiments/rsi/rsi-flow-platform/) 启动页面、查看人工编排画布、调用后端并读取案例记录。 |
+| [后端应用 · WsyZpc/rsi-data-spring-boot](https://github.com/WsyZpc/rsi-data-spring-boot) | Java 流程、Python 原子能力、交付物生成、断点恢复和 PLE 评分脚本。 |
+| [前端应用 · WsyZpc/rsi-data-platform](https://github.com/WsyZpc/rsi-data-platform) | 选择任务、查看人工编排画布、调用后端并展示产物、分数和案例反馈。 |
 | [WsyZpc/ple-research](https://github.com/WsyZpc/ple-research) | 组内研究说明。保存十条案例清单、人工调整分析、交付物、历史评分和复跑说明。 |
 | [WsyZpc/ple-research-kaggle](https://github.com/WsyZpc/ple-research-kaggle) | 比赛方向实验仓。 |
 
-组员目前克隆一次 `WsyZpc/ple-research` 即可取得这里的前端、后端和画布源码。请保留 `experiments/rsi` 下三个项目的同级目录关系。前端通过 pnpm 加载同级的画布包，后端通过 Maven 引用 RSI 引擎 `flow-spring-boot-starter:0.4.14`。 [本仓画布组件](experiments/rsi/rsi-flow-visual/) · [上游画布版本](https://github.com/ymxiong/rsi-flow-visual/tree/43b8f53)
+独立前端仓随仓提供画布包，后端通过 Maven 引用 RSI 引擎 `flow-spring-boot-starter:0.4.14`。本仓也保留三项目的联调快照和评分记录。 [上游画布版本](https://github.com/ymxiong/rsi-flow-visual/tree/43b8f53) · [本仓联调快照](experiments/rsi/)
 
 ## 第二周｜RSI 人工编排
 
@@ -48,18 +48,19 @@
 
 ### 1. 克隆仓库并准备题库
 
-在 Windows PowerShell 克隆一份供 IDEA 和 Windows Python 使用。
+在 Windows PowerShell 克隆后端，供 IDEA 和 Windows Python 使用。
 
 ```powershell
 New-Item -ItemType Directory -Force C:\work\ple-submissions | Out-Null
-git clone https://github.com/WsyZpc/ple-research.git C:\work\ple-research
-Set-Location C:\work\ple-research
+git clone https://github.com/WsyZpc/rsi-data-spring-boot.git C:\work\rsi-data-spring-boot
+Set-Location C:\work\rsi-data-spring-boot
 ```
 
-在 WSL 克隆一份用于安装 Node 依赖及运行评分器。
+在 WSL 克隆前端和研究说明仓。前端从研究说明仓读取案例 CSV，研究说明仓也提供可直接复评的历史产物。
 
 ```bash
 cd ~
+git clone https://github.com/WsyZpc/rsi-data-platform.git
 git clone https://github.com/WsyZpc/ple-research.git
 ```
 
@@ -74,16 +75,20 @@ Get-ChildItem 'C:\work\ple-data\tasks\les-mesh-resolution' -Name
 在 Windows PowerShell 为后端准备一个固定的 Python 解释器。通过同一个解释器验证依赖是否能导入。
 
 ```powershell
-Set-Location C:\work\ple-research
+Set-Location C:\work\rsi-data-spring-boot
 py -3.12 -m venv C:\work\ple-python
 $python = 'C:\work\ple-python\Scripts\python.exe'
-& $python -m pip install -r .\experiments\rsi\requirements-les.txt openpyxl ifcopenshell shapely
+& $python -m pip install 'python-docx==1.2.0' 'pypdf==7.2.0' openpyxl ifcopenshell shapely
 & $python -c "import docx, pypdf, openpyxl, ifcopenshell, shapely; print('Python dependencies OK')"
 ```
 
-1. 在 IDEA 打开 `C:\work\ple-research\experiments\rsi\rsi-flow-spring-boot\pom.xml`，选择 Java 8，按课程或组内说明配置 Maven 仓库访问并重新加载依赖。
-2. 选择已有的 **AppTestStarter Windows** 运行配置。手动新建时选择模块 `core-test`，主类填写 `com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter`，Program arguments 填 `--server.port=18080`。
-3. 保留 VM options 已有的 DNS 参数，追加 `-Dple.python="C:\work\ple-python\Scripts\python.exe"`。在同一个配置窗口填写下表中的环境变量，然后运行。
+1. 在 IDEA 打开 `C:\work\rsi-data-spring-boot\pom.xml`，选择 Java 8，按课程或组内说明配置 Maven 仓库访问并重新加载依赖。
+2. 新建 **Application** 运行配置，模块选择 `core-test`，主类填写 `com.horsecoder.common.whuTalent.core.test.starter.AppTestStarter`，Program arguments 填 `--server.port=18080`。已有同等配置时可直接使用。
+3. 在 VM options 填下面一行，再在同一个配置窗口填写环境变量并运行。
+
+```text
+-Dsun.net.spi.nameservice.provider.1=dns,local-dns-provider -Dsun.net.spi.nameservice.provider.2=default -Dple.python="C:\work\ple-python\Scripts\python.exe"
+```
 
 | IDEA 环境变量 | 示例或用途 |
 | --- | --- |
@@ -95,19 +100,19 @@ $python = 'C:\work\ple-python\Scripts\python.exe'
 保持 IDEA 后端运行，在 Windows PowerShell 单独发起一次 LES。端口检查通过后，后一个请求会实际调用流程并返回本次黑板。
 
 ```powershell
-Set-Location C:\work\ple-research
+Set-Location C:\work\rsi-data-spring-boot
 Test-NetConnection 127.0.0.1 -Port 18080
-$board = & .\experiments\rsi\run_les_review.ps1 -TaskId les-mesh-resolution -TaskRoot 'C:\work\ple-data\tasks'
+$board = & .\scripts\run_les_review.ps1 -TaskId les-mesh-resolution -TaskRoot 'C:\work\ple-data\tasks'
 $board | Format-List route_status, retry_count, schema_ok, artifact_path, trace_id
 Test-Path -LiteralPath $board.artifact_path
 ```
 
-看到本次 `trace_id`、`schema_ok=True` 和实际存在的 Word，就确认了「读取原题 → 执行编排 → 导出 → 回读」这条路径。`EVIDENCE_HOLD` 表示工程审查还有证据待补，仍可有可读的待核交付物。 [后端启动与调用](experiments/rsi/README.md#启动后端并调用已有流程)
+看到本次 `trace_id`、`schema_ok=True` 和实际存在的 Word，就确认了「读取原题 → 执行编排 → 导出 → 回读」这条路径。`EVIDENCE_HOLD` 表示工程审查还有证据待补，仍可有可读的待核交付物。 [后端启动与调用](https://github.com/WsyZpc/rsi-data-spring-boot#环境和启动)
 
 ### 3. 从 WSL 启动前端并验证联调
 
 ```bash
-cd ~/ple-research/experiments/rsi/rsi-flow-platform
+cd ~/rsi-data-platform
 nvm install 24
 nvm use 24
 command -v pnpm >/dev/null || npm install --global pnpm@10.34.9
@@ -190,8 +195,8 @@ bash experiments/rsi/score_week02.sh les --artifact "$artifact"
 若希望前端在交付后自动评分，保留第 3 步前端变量、第 4 步裁判变量和 Docker 服务。在**启动前端的同一个 WSL 终端**追加下面三项，然后重启前端。
 
 ```bash
-cd ~/ple-research/experiments/rsi/rsi-flow-platform
-export PLE_SCORER_SCRIPT="$(realpath ../rsi-flow-spring-boot/scripts/score_ple_artifact.py)"
+cd ~/rsi-data-platform
+export PLE_SCORER_SCRIPT=/mnt/c/work/rsi-data-spring-boot/scripts/score_ple_artifact.py
 export PLE_EVAL_KIT="$HOME/ple_harness/ple"
 export PLE_SCORE_ARTIFACT_ROOT=/mnt/c/work/ple-submissions
 pnpm dev
@@ -211,8 +216,8 @@ pnpm dev
 恢复通信暂停的流程时，在 Windows PowerShell 用该次实际的轨迹路径执行：
 
 ```powershell
-Set-Location C:\work\ple-research
-& 'C:\work\ple-python\Scripts\python.exe' .\experiments\rsi\replay_review.py '<本轮轨迹目录>\final.json' resume
+Set-Location C:\work\rsi-data-spring-boot
+& 'C:\work\ple-python\Scripts\python.exe' .\scripts\replay_review.py '<本轮轨迹目录>\final.json' resume
 ```
 
 [节点回放与通信恢复记录](results/evidence/week02/recovery/)
