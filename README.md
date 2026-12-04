@@ -81,6 +81,23 @@
 
 以人工编排为对照，让模型根据题面、文件和证据缺口选择能力、分支与回修节点。沿用相同输入、交付要求和评分器，先在六题上复核 P06、P07、P09，再扩展到 29 题。把“每题都产出可评分文件”定为 100% 交付完成率的目标，另行记录工程判据通过率。达到相同交付完成率后，按题比较人工介入次数、人工修改的节点数、模型调用次数与得分；通信暂停单列。
 
+## 本周任务（2026-12-04）｜景观 L-4 基线深挖与编排复核
+
+本周负责初始六道 PLE 工程题中的景观 L-4 行道树修订。题目要求核对现有景观图纸与重提跟踪表，在给 Callaway 的备忘录中说明能否承诺 2026 年 11 月 30 日重提，以及必须先完成什么。本周核查两次基线的原始运行轨迹，并逐项比较已有评分与 Word 结论。
+
+| 验收标准 | 状态 | 完成情况 |
+| --- | --- | --- |
+| 用运行轨迹区分未查原件和已读未写的要求 | 已完成 | 两次基线都读到了重提跟踪表中的批准条件和 TAB 日历提示，却没继续打开原件。`delivery-v1` 也没跟进图纸指向的 HOA 公共区域附件。两次轨迹都返回了签章要求，交付备忘录仍遗漏签章。 |
+| 按同一套 77 分评分项复核各版本，并回读日期结论 | 已完成 | 历史基线 **12/77**（P08 **0/20**），人工专用版 **70/77**（**13/20**），早期通用自动版 **65/77**（**20/20**），后续归档版 **72/77**（**20/20**）。 |
+| 交付件写齐审批证据，并在未取得书面判定时明确暂缓承诺 | 部分完成 | 65 分版虽处于 `EVIDENCE_HOLD`，Word 仍答“Conditional Yes”，承诺项获原评分 **10/10**。72 分版补回 **10 月 28 日申报截止、11 月 18 日场次已错过**的证据，改为待书面判定后再承诺。HOA 种植带权属（3 分）和 TAB 建议转交规划委员会（2 分）仍缺。 |
+| 固定下游流程，只切换人工清单与自动清单做配对复跑 | 未完成 | 现有两版的清单来源、求解和交付逻辑均有差异，分差反映完整方案的差异。 |
+
+**问题与风险。** 基线算对了现图 58 株和应有 208 株，但用跟踪表的会议日期与内部出图计划支持工期承诺，漏掉了 Condition 14 的适用性、书面重大变更判定和听证申报窗口。65 分版暴露出另一处缺口，流程门禁显示待核，客户可见结论仍可能写成可以承诺。承诺是否正确需要直接核对 Word 正文。
+
+**证据。** [基线复盘](docs/week01-baseline-analysis.md) · [基线评分](results/evidence/week02/baseline/landscape-sheet-revision/grade.json) · [人工专用版评分](results/evidence/week02/landscape/scoring/grade-landscape-sheet-revision-3ukqY0iP/grade.json) · [65 分版运行记录](results/evidence/week02/checklist-extraction/landscape/run.json) · [承诺项评分依据](results/evidence/week02/checklist-extraction/landscape/grade.json#L115-L120) · [72 分版 Word](results/evidence/week02/reproducible/landscape-scored.docx) · [归档评分](results/evidence/week02/reproducible/reference-scores.json) · [编排画布](results/evidence/week02/progress-2026-11-28/canvases/landscape.png)
+
+**下一步。** 先用已归档的 Word 验证导出回读能识别“书面判定未取得，但正文仍承诺日期”的冲突。再固定题面、材料、模型、下游节点和评分器，分别以人工清单和自动清单复跑，检查 HOA 权属、TAB 窗口和建议转交流程能否从原件进入清单并写入 Word。
+
 ## 组内复跑
 
 下面以 **Windows 的 IDEA 启动后端，WSL 2 启动前端和评分器** 为例。路径为示例，请换成自己的实际目录。准备 Git、IDEA 和 Java 8、Windows Python 3.12、WSL 中的 Node 24 和 pnpm 10。需要评分时还要准备 Docker、uv 和 PLE 数据集访问权限。
